@@ -15,7 +15,7 @@ jobs:
   # this workflow just has one job called "greet"
   build:
     # the operating system to use for this workflow
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
         fail-fast: false
         matrix:
@@ -29,7 +29,7 @@ jobs:
       - name: install required library
         run: |
           sudo apt-get update
-          sudo apt-get install libnetcdf19 libcurl4-openssl-dev libglpk-dev libnetcdf-dev libharfbuzz-dev libfribidi-dev libfontconfig1-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libcairo2-dev libx11-dev pandoc
+          sudo apt-get install libcurl4-openssl-dev libglpk-dev libnetcdf-dev libharfbuzz-dev libfribidi-dev libfontconfig1-dev libfreetype6-dev libpng-dev libtiff5-dev libjpeg-dev libcairo2-dev libx11-dev pandoc
       - uses: actions/checkout@v3
       - name: Setup R
         uses: r-lib/actions/setup-r@v2
