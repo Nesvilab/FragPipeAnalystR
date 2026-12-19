@@ -99,3 +99,78 @@ test_that("load data from files works (nccrcc plexes in ccRCC cohort, peptide le
   expect_true("Peptide" %in% cols)
   expect_true(all(!is.na(rowData(data)["Peptide"])))
 })
+
+# --- FragPipe DIA (FragDIA) combined reports and DIA-NN matrices ---------------------------------------
+fragdia <- function(f) test_path("testdata", "DIA_fragpipe", f)
+
+test_that("FragPipe DIA combined_protein.tsv loads with type DIA (MaxLFQ by default)", {
+  data <- make_se_from_files(fragdia("combined_protein.tsv"), fragdia("experiment_annotation.tsv"),
+                             type = "DIA", level = "protein")
+  expect_s4_class(data, "SummarizedExperiment")
+  expect_equal(dim(data), c(3, 4))                      # contaminant removed
+  expect_false(any(grepl("contam", rownames(data))))
+  expect_equal(colnames(data), c("S1_A_run", "S2_A_run", "S3_B_run", "S4_B_run"))
+  expect_equal(unname(assay(data)["ENSP0001", ]), c(10, 10, 12, 12))   # log2 of the MaxLFQ columns
+  expect_true(is.na(assay(data)["ENSP0002", "S2_A_run"]))               # zero -> NA
+  expect_equal(as.character(colData(data)$condition), c("A", "A", "B", "B"))
+  expect_equal(metadata(data)$lfq_type, "MaxLFQ")
+  expect_equal(metadata(data)$level, "protein")
+  expect_equal(rowData(data)["ENSP0001", "Gene"], "ENSG0001")
+})
+
+test_that("FragPipe DIA combined_protein.tsv loads the Intensity columns on request", {
+  data <- make_se_from_files(fragdia("combined_protein.tsv"), fragdia("experiment_annotation.tsv"),
+                             type = "DIA", level = "protein", lfq_type = "Intensity")
+  expect_equal(unname(assay(data)["ENSP0001", ]), log2(c(1000, 1100, 4000, 4400)))
+  expect_equal(metadata(data)$lfq_type, "Intensity")
+})
+
+test_that("FragPipe DIA combined_gene.tsv and combined_peptide.tsv load with type DIA", {
+  gene <- make_se_from_files(fragdia("combined_gene.tsv"), fragdia("experiment_annotation.tsv"),
+                             type = "DIA", level = "gene")
+  expect_equal(rownames(gene), c("GENEA", "GENEB"))      # all-contaminant gene removed
+  expect_equal(unname(assay(gene)["GENEA", ]), c(10, 10, 12, 12))
+  pep <- make_se_from_files(fragdia("combined_peptide.tsv"), fragdia("experiment_annotation.tsv"),
+                            type = "DIA", level = "peptide")
+  expect_equal(nrow(pep), 2)
+  expect_equal(unname(assay(pep)["ENSP0001_PEPTIDEK", ]), c(7, 7, 9, 9))
+})
+
+test_that("FragPipe DIA combined reports match runs by file, sample or sample_name", {
+  anno <- utils::read.delim(fragdia("experiment_annotation.tsv"), check.names = FALSE)
+  anno$file <- paste0(anno$sample_name, ".raw")         # file names no longer match the runs
+  anno$sample <- c("S1-A_run", "S2-A_run", "S3-B_run", "S4-B_run")
+  f <- tempfile(fileext = ".tsv")
+  utils::write.table(anno, f, sep = "\t", quote = FALSE, row.names = FALSE)
+  data <- make_se_from_files(fragdia("combined_protein.tsv"), f, type = "DIA")
+  expect_equal(ncol(data), 4)
+  # annotation rows without a run are dropped with a warning
+  anno2 <- utils::read.delim(fragdia("experiment_annotation.tsv"), check.names = FALSE)
+  anno2 <- rbind(anno2, data.frame(file = "/data/dia/S5_run.mzML", sample = "/data/dia/S5_run.mzML",
+                                   sample_name = "S5_run", condition = "B", replicate = 3))
+  utils::write.table(anno2, f, sep = "\t", quote = FALSE, row.names = FALSE)
+  expect_warning(data <- make_se_from_files(fragdia("combined_protein.tsv"), f, type = "DIA"), "S5_run")
+  expect_equal(ncol(data), 4)
+})
+
+test_that("FragPipe DIA combined_protein.tsv also loads with type LFQ and MaxLFQ", {
+  anno <- utils::read.delim(fragdia("experiment_annotation.tsv"), check.names = FALSE)
+  anno$sample <- c("S1-A_run", "S2-A_run", "S3-B_run", "S4-B_run")   # LFQ matches by sample
+  f <- tempfile(fileext = ".tsv")
+  utils::write.table(anno, f, sep = "\t", quote = FALSE, row.names = FALSE)
+  data <- make_se_from_files(fragdia("combined_protein.tsv"), f, type = "LFQ", lfq_type = "MaxLFQ")
+  expect_equal(dim(data), c(3, 4))                      # "MaxLFQ Components" is not a quantity column
+  expect_equal(unname(assay(data)["ENSP0001", ]), c(10, 10, 12, 12))
+})
+
+test_that("DIA-NN report.pg_matrix.tsv still loads with type DIA", {
+  data <- make_se_from_files(test_path("testdata", "DIA_diann", "report.pg_matrix.tsv"),
+                             test_path("testdata", "DIA_diann", "experiment_annotation.tsv"),
+                             type = "DIA", level = "protein")
+  expect_s4_class(data, "SummarizedExperiment")
+  expect_equal(dim(data), c(3, 4))
+  expect_equal(colnames(data), c("S1_A_run", "S2_A_run", "S3_B_run", "S4_B_run"))
+  expect_equal(unname(assay(data)[1, ]), c(10, 10, 12, 12))
+  expect_true(is.na(assay(data)[2, "S2_A_run"]))
+  expect_null(metadata(data)$format)
+})

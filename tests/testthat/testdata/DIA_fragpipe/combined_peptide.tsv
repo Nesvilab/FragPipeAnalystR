@@ -1,0 +1,4 @@
+Peptide Sequence	Prev AA	Next AA	Start	End	Peptide Length	Charges	Assigned Modifications	Protein	Protein ID	Entry Name	Gene	Protein Description	Mapped Genes	Mapped Proteins	Global Peptide Q Value	Global Protein Q Value	Combined Precursors	MaxLFQ Components	S1-A_run Intensity	S2-A_run Intensity	S3-B_run Intensity	S4-B_run Intensity	S1-A_run MaxLFQ Intensity	S2-A_run MaxLFQ Intensity	S3-B_run MaxLFQ Intensity	S4-B_run MaxLFQ Intensity	S1-A_run Precursors	S2-A_run Precursors	S3-B_run Precursors	S4-B_run Precursors
+PEPTIDEK					8	2		ENSP0001	ENSP0001		ENSG0001				0.001	0.0001	2		100	110	400	440	128	128	512	512	1	1	1	1
+ANOTHERPEPTIDER					15	2,3		ENSP0001	ENSP0001		ENSG0001				0.001	0.0001	3		200	0	210	220	256	0	256	256	2	0	2	2
+TRYPSINK					8	2		contam_sp|P00761|TRYP_PIG	contam_sp|P00761|TRYP_PIG						0.001	0.0001	1		900	900	900	900	1024	1024	1024	1024	1	1	1	1
