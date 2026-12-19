@@ -1,0 +1,4 @@
+Protein.Group	Protein.Ids	Protein.Names	Genes	First.Protein.Description	/data/dia/S1-A_run.mzML	/data/dia/S2-A_run.mzML	/data/dia/S3-B_run.mzML	/data/dia/S4-B_run.mzML
+P0001	P0001	PA_HUMAN	GENEA	protein A	1024	1024	4096	4096
+P0002	P0002	PB_HUMAN	GENEB	protein B	2048		2048	2048
+P0003	P0003	PC_HUMAN	GENEC	protein C	512	512	512	512

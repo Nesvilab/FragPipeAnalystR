@@ -1,0 +1,5 @@
+file	sample	sample_name	condition	replicate
+/data/dia/S1-A_run.mzML	/data/dia/S1-A_run.mzML	S1_A_run	A	1
+/data/dia/S2-A_run.mzML	/data/dia/S2-A_run.mzML	S2_A_run	A	2
+/data/dia/S3-B_run.mzML	/data/dia/S3-B_run.mzML	S3_B_run	B	1
+/data/dia/S4-B_run.mzML	/data/dia/S4-B_run.mzML	S4_B_run	B	2
