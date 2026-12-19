@@ -52,6 +52,114 @@ make.unique.2 <- function(x, sep = ".") {
   })
 }
 
+# Internal helper: is this a FragPipe DIA (FragDIA) combined report (combined_protein.tsv,
+# combined_gene.tsv or combined_peptide.tsv) rather than a DIA-NN matrix?
+# FragDIA tables name their quantity columns "<run> Intensity" / "<run> MaxLFQ Intensity" and have
+# none of the DIA-NN identifier columns.
+is_fragpipe_dia_combined <- function(cols) {
+  diann_cols <- c("Protein.Group", "Genes", "Stripped.Sequence", "Precursor.Id", "SequenceWindow")
+  !any(diann_cols %in% cols) &&
+    any(c("Protein ID", "Gene", "Peptide Sequence") %in% cols) &&
+    any(grepl(".+ (MaxLFQ )?Intensity$", cols))
+}
+
+# Internal helper: TRUE for rows whose protein list contains contaminants only
+# (contam_ prefix; lists separated by ";" or ",").
+only_contaminants <- function(x) {
+  x <- as.character(x)
+  x[is.na(x)] <- ""
+  vapply(strsplit(x, "[;,]\\s*"), function(p) {
+    p <- trimws(p)
+    p <- p[p != ""]
+    length(p) > 0 && all(grepl("contam", p))
+  }, logical(1))
+}
+
+# Internal helper: run name without folder and raw-file extension
+run_stem <- function(x) {
+  x <- sub("^.*[\\\\/]", "", trimws(as.character(x)))
+  sub("\\.(mzml|mzxml|raw|d|dia|wiff2?|htrms|mzBIN_calibrated|mzBIN)(\\.(gz|dia))?$", "", x, ignore.case = TRUE)
+}
+
+# Internal: build a SummarizedExperiment from a FragPipe DIA (FragDIA) combined report.
+# Quantity columns are "<run> MaxLFQ Intensity" (lfq_type = "MaxLFQ", the default) or "<run> Intensity"
+# (lfq_type = "Intensity"). Runs are matched to the annotation by the file name without folder and extension
+# (column `file`), else by `sample`, else by `sample_name`. All non-quantity columns are kept in rowData,
+# so additional_cols is not needed.
+make_se_fragpipe_dia_combined <- function(quant_table, exp_design, level, lfq_type = "MaxLFQ",
+                                          log2transform = TRUE, gencode = FALSE) {
+  if (!lfq_type %in% c("MaxLFQ", "Intensity")) {
+    stop("lfq_type must be 'MaxLFQ' or 'Intensity' for FragPipe DIA combined reports.", call. = FALSE)
+  }
+  cols <- colnames(quant_table)
+  suffix <- if (lfq_type == "MaxLFQ") " MaxLFQ Intensity" else " Intensity"
+  quant_cols <- cols[endsWith(cols, suffix)]
+  if (lfq_type == "Intensity") {
+    quant_cols <- quant_cols[!endsWith(quant_cols, " MaxLFQ Intensity")]
+  }
+  if (length(quant_cols) == 0) {
+    stop("No '<run>", suffix, "' columns found in the FragPipe DIA report.", call. = FALSE)
+  }
+  runs <- substr(quant_cols, 1, nchar(quant_cols) - nchar(suffix))
+
+  # rows and identifiers by level
+  if (level == "protein") {
+    quant_table <- quant_table[!only_contaminants(quant_table$Protein), ]
+    if (gencode) {
+      quant_table <- quant_table[grepl("^ENS", quant_table$`Protein ID`), ]
+    }
+    data_unique <- make_unique(quant_table, "Gene", "Protein ID")
+  } else if (level == "gene") {
+    if ("Proteins" %in% cols) {
+      quant_table <- quant_table[!only_contaminants(quant_table$Proteins), ]
+    }
+    if (gencode) {
+      quant_table <- quant_table[grepl("^ENS", quant_table$Proteins), ]
+    }
+    quant_table$Index <- quant_table$Gene
+    data_unique <- make_unique(quant_table, "Gene", "Index")
+  } else if (level == "peptide") {
+    if (!"Peptide Sequence" %in% cols) {
+      stop("level = 'peptide' needs a FragPipe DIA peptide report (combined_peptide.tsv).", call. = FALSE)
+    }
+    quant_table <- quant_table[!only_contaminants(quant_table$Protein), ]
+    quant_table$Index <- paste0(quant_table$`Protein ID`, "_", quant_table$`Peptide Sequence`)
+    data_unique <- make_unique(quant_table, "Protein ID", "Index")
+  } else {
+    stop("FragPipe DIA combined reports are supported at the protein, gene and peptide level.", call. = FALSE)
+  }
+  data_unique[quant_cols] <- lapply(data_unique[quant_cols], as.numeric)
+
+  # match runs to the annotation
+  keys <- list(file = run_stem(exp_design$file), sample = run_stem(exp_design$sample),
+               sample_name = as.character(exp_design$sample_name))
+  hits <- vapply(keys, function(k) sum(runs %in% k), numeric(1))
+  key <- keys[[which.max(hits)]]
+  if (max(hits) == 0) {
+    stop("None of the runs in the report match the experiment annotation (by file, sample or sample_name).\n",
+         "Runs: ", paste(utils::head(runs, 5), collapse = ", "), call. = FALSE)
+  }
+  in_anno <- key %in% runs
+  if (any(!in_anno)) {
+    warning("Annotation rows without a run in the report are dropped: ",
+            paste(exp_design$sample_name[!in_anno], collapse = ", "), call. = FALSE)
+  }
+  if (any(!runs %in% key)) {
+    warning("Runs without an annotation row are dropped: ", paste(runs[!runs %in% key], collapse = ", "), call. = FALSE)
+  }
+  exp_design <- exp_design[in_anno, , drop = FALSE]
+  exp_design$label <- quant_cols[match(key[in_anno], runs)]
+  selected_cols <- match(exp_design$label, colnames(data_unique))
+
+  data_se <- make_se_customized(data_unique, selected_cols, exp_design, log2transform = log2transform,
+                                exp = "DIA", lfq_type = lfq_type, level = level)
+  dimnames(data_se) <- list(dimnames(data_se)[[1]], colData(data_se)$sample_name)
+  colData(data_se)$label <- colData(data_se)$sample_name
+  rowData(data_se)$Index <- rowData(data_se)$ID
+  metadata(data_se)$format <- "FragPipe DIA combined"
+  data_se
+}
+
 # internal function to read quantification table
 readQuantTable <- function(quant_table_path, type = "TMT", level=NULL, log2transform = F, exp_type=NULL, additional_cols=NULL) {
   temp_data <- utils::read.table(quant_table_path,
@@ -95,6 +203,10 @@ readQuantTable <- function(quant_table_path, type = "TMT", level=NULL, log2trans
       temp_data <- temp_data[!grepl("contam", temp_data$Protein), ]
     }
   } else { # DIA
+    if (is_fragpipe_dia_combined(colnames(temp_data))) {
+      # FragPipe DIA (FragDIA) combined report: returned as read; see make_se_fragpipe_dia_combined()
+      return(temp_data)
+    }
     if (level == "peptide") {
       if ("SequenceWindow" %in% colnames(temp_data)) {
         print("Error: wrong format. Are you using single-site report? Switch to use level=site to correctly read the file")
@@ -270,7 +382,11 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #'   \itemize{
 #'     \item \code{"TMT"}: TMT-based quantification (default)
 #'     \item \code{"LFQ"}: Label-free quantification
-#'     \item \code{"DIA"}: Data-independent acquisition
+#'     \item \code{"DIA"}: Data-independent acquisition. Reads DIA-NN matrices
+#'       (report.pg_matrix.tsv, report.gg_matrix.tsv, report.pr_matrix.tsv,
+#'       single-site reports) and FragPipe DIA (FragDIA) combined reports
+#'       (combined_protein.tsv, combined_gene.tsv, combined_peptide.tsv); the
+#'       format is detected from the columns.
 #'   }
 #' @param level Character string specifying the quantification level.
 #'   Options are:
@@ -287,7 +403,9 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #' @param log2transform Logical indicating whether to log2-transform intensity
 #'   values. Default is \code{NULL} (auto-determined based on type).
 #' @param lfq_type Character string specifying which LFQ intensity to use.
-#'   Options are "Intensity" (default), "MaxLFQ", or "Spectral Count".
+#'   Options are "Intensity", "MaxLFQ", or "Spectral Count". Default is
+#'   \code{NULL}: "MaxLFQ" for FragPipe DIA combined reports, "Intensity"
+#'   otherwise. FragPipe DIA combined reports accept "MaxLFQ" or "Intensity".
 #' @param gencode Logical indicating whether to filter for GENCODE/Ensembl
 #'   identifiers (DIA only). Default is \code{FALSE}.
 #' @param additional_cols Character vector of additional column names to
@@ -307,6 +425,12 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #' specified type and level. Zero values are converted to NA, and
 #' log2 transformation is applied where appropriate.
 #'
+#' For FragPipe DIA combined reports, runs are matched to the annotation by the
+#' file name without folder and extension (column \code{file}), else by
+#' \code{sample} or \code{sample_name}. Annotation rows without a run, and runs
+#' without an annotation row, are dropped with a warning. Contaminants
+#' (\code{contam_} entries) are removed.
+#'
 #' @examples
 #' \dontrun{
 #' # Import TMT data
@@ -321,6 +445,10 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #' se <- make_se_from_files("peptide_report.tsv", "experiment_annotation.tsv",
 #'                          type = "DIA", level = "peptide")
 #'
+#' # Import FragPipe DIA (FragDIA) protein data, MaxLFQ intensities
+#' se <- make_se_from_files("combined_protein.tsv", "experiment_annotation.tsv",
+#'                          type = "DIA", level = "protein")
+#'
 #' # Import phosphoproteomics data
 #' se <- make_se_from_files("site_abundance.tsv", "experiment_annotation.tsv",
 #'                          type = "TMT", level = "site", exp_type = "phospho")
@@ -334,7 +462,7 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #'
 #' @export
 make_se_from_files <- function(quant_table_path, exp_anno_path, type = "TMT", level = NULL, exp_type=NULL,
-                               log2transform = NULL, lfq_type = "Intensity", gencode = F, additional_cols=NULL) {
+                               log2transform = NULL, lfq_type = NULL, gencode = F, additional_cols=NULL) {
   if (type == "TMT" & is.null(level)) {
     level <- "gene"
   } else if (is.null(level)) {
@@ -353,8 +481,15 @@ make_se_from_files <- function(quant_table_path, exp_anno_path, type = "TMT", le
   }
 
   quant_table <- readQuantTable(quant_table_path, type = type, level=level, exp_type=exp_type, additional_cols=additional_cols)
+  fragpipe_dia <- type == "DIA" && is_fragpipe_dia_combined(colnames(quant_table))
+  if (is.null(lfq_type)) {
+    lfq_type <- if (fragpipe_dia) "MaxLFQ" else "Intensity"
+  }
   exp_design <- readExpDesign(exp_anno_path, type = type, lfq_type = lfq_type)
-  if (type == "LFQ") {
+  if (fragpipe_dia) {
+    data_se <- make_se_fragpipe_dia_combined(quant_table, exp_design, level = level, lfq_type = lfq_type,
+                                             log2transform = log2transform, gencode = gencode)
+  } else if (type == "LFQ") {
     quant_table <- quant_table[!grepl("contam", quant_table$Protein),]
     if (level != "peptide") {
       data_unique <- make_unique(quant_table, "Gene", "Protein ID")
@@ -366,7 +501,7 @@ make_se_from_files <- function(quant_table_path, exp_anno_path, type = "TMT", le
         lfq_columns <- setdiff(lfq_columns, grep("Total Intensity", colnames(data_unique)))
         lfq_columns <- setdiff(lfq_columns, grep("Unique Intensity", colnames(data_unique)))
       } else if (lfq_type == "MaxLFQ") {
-        lfq_columns <- grep("MaxLFQ", colnames(data_unique))
+        lfq_columns <- grep("MaxLFQ Intensity$", colnames(data_unique))
         if (length(lfq_columns) == 0) {
           stop(safeError("No MaxLFQ column available. Please make sure your file has MaxLFQ intensity columns."))
         }
@@ -393,7 +528,7 @@ make_se_from_files <- function(quant_table_path, exp_anno_path, type = "TMT", le
         lfq_columns <- setdiff(lfq_columns, grep("Total Intensity", colnames(data_unique)))
         lfq_columns <- setdiff(lfq_columns, grep("Unique Intensity", colnames(data_unique)))
       } else if (lfq_type == "MaxLFQ") {
-        lfq_columns <- grep("MaxLFQ", colnames(data_unique))
+        lfq_columns <- grep("MaxLFQ Intensity$", colnames(data_unique))
         if (length(lfq_columns) == 0) {
           stop(safeError("No MaxLFQ column available. Please make sure your files have MaxLFQ intensity columns."))
         }

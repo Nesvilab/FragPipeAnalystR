@@ -1,0 +1,5 @@
+Protein	Protein ID	Entry Name	Gene	Protein Length	Organism	Protein Existence	Description	Protein Probability	Top Peptide Probability	Combined Peptides	Combined Total Peptides	Combined Unique Peptides	Combined Total Precursors	Combined Unique Precursors	Global Protein Q Value	MaxLFQ Components	S1-A_run Intensity	S2-A_run Intensity	S3-B_run Intensity	S4-B_run Intensity	S1-A_run MaxLFQ Intensity	S2-A_run MaxLFQ Intensity	S3-B_run MaxLFQ Intensity	S4-B_run MaxLFQ Intensity	S1-A_run Precursors	S2-A_run Precursors	S3-B_run Precursors	S4-B_run Precursors	S1-A_run Peptides	S2-A_run Peptides	S3-B_run Peptides	S4-B_run Peptides	Indistinguishable Proteins
+ENSP0001	ENSP0001		ENSG0001					1.0000	1.0000	5	5	5	9	9	0.0001	S1-A_run,S2-A_run	1000	1100	4000	4400	1024	1024	4096	4096	5	5	5	5	3	3	3	3	
+ENSP0002	ENSP0002		ENSG0002					1.0000	1.0000	3	3	3	4	4	0.0001		2000	0	2100	2200	2048	0	2048	2048	2	0	2	2	2	0	2	2	
+ENSP0003	ENSP0003		ENSG0003					1.0000	1.0000	2	2	2	2	2	0.0002		512	520	500	510	512	512	512	512	1	1	1	1	1	1	1	1	ENSP0004
+contam_sp|P00761|TRYP_PIG	contam_sp|P00761|TRYP_PIG							1.0000	1.0000	4	4	4	6	6	0.0001		9000	9000	9000	9000	8192	8192	8192	8192	3	3	3	3	2	2	2	2	
