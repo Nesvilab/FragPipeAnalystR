@@ -65,3 +65,26 @@ test_that("kinase volcano plots label the most significant kinases in each direc
   expect_setequal(plotted_labels(plot_kinase_enrichment(enrichment, n_labels = 2)),
                   c("UP1", "UP2", "DOWN1", "DOWN2"))
 })
+
+test_that("run_kinase_library finds P70S6K for its motif RxRxxS", {
+  skip_on_cran()
+  skip_if_not_installed("reticulate")
+  skip_if_not(reticulate::py_module_available("kinase_library"), "Python package kinase-library is not installed")
+  se <- make_kinase_se()
+  utils::capture.output(suppressMessages({
+    enrichment <- run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj")
+    percentile <- run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj", kl_method = "percentile")
+    mea <- run_kinase_library(se, "A_vs_B_diff", method = "mea")
+  }))
+
+  for (result in list(enrichment, percentile)) {
+    s6k <- result[result$kinase == "P70S6K", ]
+    expect_gt(s6k$most_sig_log2_freq_factor, 1)
+    expect_lt(s6k$most_sig_fisher_adj_pval, 0.05)
+    expect_true(ggplot2::is_ggplot(plot_kinase_enrichment(result)))
+  }
+  expect_type(mea$NES, "double")
+  expect_gt(mea$NES[mea$kinase == "P70S6K"], 1)
+  expect_lt(mea$FDR[mea$kinase == "P70S6K"], 0.05)
+  expect_true(ggplot2::is_ggplot(plot_kinase_mea(mea)))
+})
