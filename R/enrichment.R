@@ -1239,7 +1239,9 @@ default_kl_thresh <- function(kl_method, kin_type) {
 #'       other GSEA statistics.
 #'   }
 #'   The returned object has a \code{"kl_method"} attribute set to the
-#'   method used, for use by \code{\link{plot_kinase_enrichment}}.
+#'   method used. Plot \code{"enrichment"} results with
+#'   \code{\link{plot_kinase_enrichment}} and \code{"mea"} results with
+#'   \code{\link{plot_kinase_mea}}.
 #'
 #' @details
 #' Requires the Python \code{kinase-library} package (install with
@@ -1261,10 +1263,10 @@ default_kl_thresh <- function(kl_method, kin_type) {
 #' result_mea <- run_kinase_library(se_phospho,
 #'                                  col = "Treatment_vs_Control_diff",
 #'                                  method = "mea")
-#' plot_kinase_enrichment(result_mea)
+#' plot_kinase_mea(result_mea)
 #' }
 #'
-#' @seealso \code{\link{plot_kinase_enrichment}}, \code{\link{prepare_kinome}},
+#' @seealso \code{\link{plot_kinase_enrichment}}, \code{\link{plot_kinase_mea}}, \code{\link{prepare_kinome}},
 #'   \code{\link{visualize_kinome}}
 #'
 #' @export
