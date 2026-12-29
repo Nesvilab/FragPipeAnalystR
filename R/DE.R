@@ -503,9 +503,10 @@ test_diff <- function(se, type = c("control", "all", "manual"),
     mutate(variable = recode(variable, logFC = "diff", P.Value = "p.val", qval = "p.adj")) %>%
     unite(temp, comparison, variable) %>%
     spread(temp, value)
-  rowData(se) <- as.data.frame(left_join(as.data.frame(rowData(se)), table,
-    by = c("name" = "rowname")
-  ))
+  # limma labels its results with the row names of the assay. These are the ID for objects from
+  # make_se_from_files() and the name for objects from FragPipe-Analyst, so match on the row names.
+  table <- table[match(rownames(se), table$rowname), colnames(table) != "rowname", drop = FALSE]
+  rowData(se) <- cbind(as.data.frame(rowData(se)), table)
   return(se)
 }
 
