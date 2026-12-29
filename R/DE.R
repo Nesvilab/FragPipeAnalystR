@@ -188,7 +188,7 @@ test_limma <- function(se, type = c("control", "all", "others", "manual"),
   if (type == "others") {
     message("Tested contrasts: ",
             paste(paste0(conditions, "_vs_others"), collapse = ", "))
-    limma_res <- data.frame()
+    limma_res <- NULL
     for (c in conditions) {
       sub_design <- design[,c(c, paste0("NOT_",c))]
       fit <- lmFit(raw, design = sub_design)
@@ -199,13 +199,14 @@ test_limma <- function(se, type = c("control", "all", "others", "manual"),
       temp <- temp[,c("logFC", "CI.L", "CI.R", "P.Value", "adj.P.Val")]
       colnames(temp) <- c("diff", "CI.L", "CI.R", "p.val", "p.adj")
       colnames(temp) <- paste0(c, "_vs_others_", colnames(temp))
-      if (nrow(limma_res) == 0) {
+      temp <- tibble::rownames_to_column(temp, "ID")
+      if (is.null(limma_res)) {
         limma_res <- temp
       } else {
-        limma_res <- merge(limma_res, temp, by="row.names")
+        limma_res <- merge(limma_res, temp, by="ID")
       }
     }
-    rowData(se) <- as.data.frame(left_join(as.data.frame(rowData(se)), limma_res, by=c("ID"="Row.names")))
+    rowData(se) <- as.data.frame(left_join(as.data.frame(rowData(se)), limma_res, by="ID"))
   } else {
     message("Tested contrasts: ",
             paste(gsub(" - ", "_vs_", cntrst), collapse = ", "))
