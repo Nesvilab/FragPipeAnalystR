@@ -28,3 +28,15 @@ test_that("run_kinase_library checks its input before it needs Python", {
   expect_error(run_kinase_library(se, "missing_diff", "A_vs_B_p.adj"), "'missing_diff' not found")
   expect_error(run_kinase_library(se, "A_vs_B_diff", "missing_p"), "'missing_p' not found")
 })
+
+test_that("the default kinase-library threshold fits the scoring method", {
+  expect_equal(default_kl_thresh("percentile_rank", "ser_thr"), 15)
+  expect_equal(default_kl_thresh("percentile_rank", "tyrosine"), 8)
+  expect_equal(default_kl_thresh("score_rank", "ser_thr"), 15)
+  expect_equal(default_kl_thresh("percentile", "ser_thr"), 90)
+  expect_equal(default_kl_thresh("percentile", "tyrosine"), 90)
+
+  se <- make_kinase_se()
+  expect_error(run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj", kl_method = "score"), "'kl_thresh' is required")
+  expect_error(run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj", kl_method = "rank"), "'kl_method' must be one of")
+})

@@ -1180,6 +1180,19 @@ visualize_kinome <- function(tsv_file, labels=NULL, log2fc=1, pval=0.05, legacy=
   return(p)
 }
 
+# Internal helper: default threshold of run_kinase_library(). Ranks are better when low and percentiles
+# when high, so they cannot share a default. Scores have no common scale across kinases.
+default_kl_thresh <- function(kl_method, kin_type) {
+  rank_thresh <- if (kin_type == "tyrosine") 8L else 15L
+  switch(kl_method,
+    percentile_rank = rank_thresh,
+    score_rank = rank_thresh,
+    percentile = 90,
+    score = stop("'kl_thresh' is required for kl_method = 'score'", call. = FALSE),
+    stop("'kl_method' must be one of: percentile_rank, percentile, score_rank, score", call. = FALSE)
+  )
+}
+
 #' Run Kinase-Library enrichment analysis on phosphoproteomics data
 #'
 #' Performs kinase enrichment analysis directly from a phosphoproteomics
@@ -1207,8 +1220,11 @@ visualize_kinome <- function(tsv_file, labels=NULL, log2fc=1, pval=0.05, legacy=
 #' @param kl_method Character string specifying the kinase-library scoring
 #'   method: \code{"percentile_rank"} (default), \code{"percentile"},
 #'   \code{"score"}, or \code{"score_rank"}.
-#' @param kl_thresh Numeric threshold for the selected \code{kl_method}.
-#'   Defaults to 15 for \code{"ser_thr"} and 8 for \code{"tyrosine"}.
+#' @param kl_thresh Numeric threshold for the selected \code{kl_method}. A site
+#'   counts as a substrate of a kinase at or below the threshold for the rank
+#'   methods, and at or above it for \code{"percentile"} and \code{"score"}.
+#'   Defaults to 15 (\code{"ser_thr"}) or 8 (\code{"tyrosine"}) for the rank
+#'   methods and to 90 for \code{"percentile"}. \code{"score"} has no default.
 #' @param pval_thresh Numeric p-value threshold for classifying sites as
 #'   up/down-regulated in \code{method = "enrichment"}. Default is \code{0.05}.
 #'
@@ -1281,7 +1297,7 @@ run_kinase_library <- function(se, col, p_col = NULL,
   }
 
   if (is.null(kl_thresh)) {
-    kl_thresh <- if (kin_type == "tyrosine") 8L else 15L
+    kl_thresh <- default_kl_thresh(kl_method, kin_type)
   }
 
   input_df <- data.frame(
