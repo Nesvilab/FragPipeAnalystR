@@ -1260,10 +1260,8 @@ run_kinase_library <- function(se, col, p_col = NULL,
                                 pval_thresh = 0.05) {
   method <- match.arg(method)
 
-  if (!requireNamespace("reticulate", quietly = TRUE)) {
-    stop("Package 'reticulate' is required. Install with: install.packages('reticulate')")
-  }
-  if (metadata(se)$exp_type != "phospho") {
+  # exp_type is NULL unless it was given to make_se_from_files()
+  if (!identical(metadata(se)$exp_type, "phospho")) {
     stop("Kinase-library analysis requires a phosphorylation dataset (exp_type == 'phospho')")
   }
 
@@ -1296,6 +1294,9 @@ run_kinase_library <- function(se, col, p_col = NULL,
   }
   input_df <- input_df[!is.na(input_df$logFC), ]
 
+  if (!requireNamespace("reticulate", quietly = TRUE)) {
+    stop("Package 'reticulate' is required. Install with: install.packages('reticulate')")
+  }
   kl <- reticulate::import("kinase_library")
   py_df <- reticulate::r_to_py(input_df)
 
