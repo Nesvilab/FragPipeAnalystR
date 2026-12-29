@@ -40,3 +40,28 @@ test_that("the default kinase-library threshold fits the scoring method", {
   expect_error(run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj", kl_method = "score"), "'kl_thresh' is required")
   expect_error(run_kinase_library(se, "A_vs_B_diff", "A_vs_B_p.adj", kl_method = "rank"), "'kl_method' must be one of")
 })
+
+# kinases in the text layer of a plot
+plotted_labels <- function(p) {
+  is_text <- vapply(p$layers, function(layer) inherits(layer$geom, "GeomTextRepel"), logical(1))
+  p$layers[[which(is_text)]]$data$kinase
+}
+
+test_that("kinase volcano plots label the most significant kinases in each direction", {
+  n <- 50
+  mea <- data.frame(kinase = c(paste0("UP", seq_len(n)), paste0("DOWN", seq_len(n))),
+                    NES = c(seq(2, 1.1, length.out = n), -seq(2, 1.1, length.out = n)),
+                    FDR = rep(c(1e-4, 1e-4, seq(1e-3, 0.2, length.out = n - 2)), 2))
+  expect_setequal(plotted_labels(plot_kinase_mea(mea)), c(paste0("UP", 1:10), paste0("DOWN", 1:10)))
+  # equal FDR: the larger score wins
+  expect_setequal(plotted_labels(plot_kinase_mea(mea, n_labels = 1)), c("UP1", "DOWN1"))
+  # only significant kinases are labelled, also when there are fewer than n_labels
+  significant <- mea$kinase[mea$FDR < 0.05 & abs(mea$NES) > 1]
+  expect_setequal(plotted_labels(plot_kinase_mea(mea, n_labels = 100)), significant)
+  expect_setequal(plotted_labels(plot_kinase_mea(mea, labels = c("UP50", "DOWN3"))), c("UP50", "DOWN3"))
+
+  enrichment <- data.frame(kinase = mea$kinase, most_sig_log2_freq_factor = mea$NES,
+                           most_sig_fisher_adj_pval = mea$FDR)
+  expect_setequal(plotted_labels(plot_kinase_enrichment(enrichment, n_labels = 2)),
+                  c("UP1", "UP2", "DOWN1", "DOWN2"))
+})

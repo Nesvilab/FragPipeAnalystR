@@ -1376,7 +1376,7 @@ run_kinase_library <- function(se, col, p_col = NULL,
 
 # Internal helper shared by both volcano plot functions
 .kl_volcano <- function(result, score_col, adj_pval_col, score_thresh,
-                         pval, labels, title, x_label, y_label) {
+                         pval, labels, title, x_label, y_label, n_labels) {
   available <- paste(colnames(result), collapse = ", ")
   if (!score_col %in% colnames(result)) {
     stop(sprintf("Column '%s' not found. Available: %s", score_col, available))
@@ -1401,15 +1401,21 @@ run_kinase_library <- function(se, col, p_col = NULL,
     sig <- !is.na(result$kl_score) &
       abs(result$kl_score) > score_thresh &
       result$kl_neg_log10_pv > -log10(pval)
+    # Keep the n_labels most significant kinases in each direction, ties broken by score. Labelling all
+    # of them makes geom_text_repel() drop crowded labels, which are often those of the top kinases.
+    ranked <- order(-result$kl_neg_log10_pv, -abs(result$kl_score))
+    ranked <- ranked[sig[ranked]]
+    up <- result$kl_score[ranked] > 0
+    top <- c(utils::head(ranked[up], n_labels), utils::head(ranked[!up], n_labels))
     p <- ggplot(result, aes(x = kl_score, y = kl_neg_log10_pv, label = kinase)) +
       geom_point() +
-      geom_text_repel(data = result[sig, , drop = FALSE]) +
+      geom_text_repel(data = result[top, , drop = FALSE], max.overlaps = Inf) +
       base_theme
   } else {
     p <- ggplot(result, aes(x = kl_score, y = kl_neg_log10_pv, label = kinase)) +
       geom_point(data = subset(result, !kinase %in% labels), color = "black") +
       geom_point(data = subset(result, kinase %in% labels), color = "red") +
-      geom_text_repel(data = subset(result, kinase %in% labels), color = "red") +
+      geom_text_repel(data = subset(result, kinase %in% labels), color = "red", max.overlaps = Inf) +
       base_theme
   }
 
@@ -1433,6 +1439,8 @@ run_kinase_library <- function(se, col, p_col = NULL,
 #' @param pval Numeric adjusted p-value threshold for automatic labeling.
 #'   Default is \code{0.05}.
 #' @param title Character string for the plot title. Default is \code{NULL}.
+#' @param n_labels Number of kinases to label automatically in each direction,
+#'   most significant first. Default is \code{10}.
 #'
 #' @return A \code{ggplot} object.
 #'
@@ -1454,7 +1462,7 @@ run_kinase_library <- function(se, col, p_col = NULL,
 #'
 #' @export
 plot_kinase_enrichment <- function(result, labels = NULL, lfc = 1,
-                                    pval = 0.05, title = NULL) {
+                                    pval = 0.05, title = NULL, n_labels = 10) {
   .kl_volcano(result,
               score_col    = "most_sig_log2_freq_factor",
               adj_pval_col = "most_sig_fisher_adj_pval",
@@ -1463,7 +1471,8 @@ plot_kinase_enrichment <- function(result, labels = NULL, lfc = 1,
               labels       = labels,
               title        = title,
               x_label      = "Enrichment Score (log2 freq. factor)",
-              y_label      = "-log10(adjusted p-value)")
+              y_label      = "-log10(adjusted p-value)",
+              n_labels     = n_labels)
 }
 
 #' Plot motif enrichment analysis (MEA) kinase results
@@ -1481,6 +1490,8 @@ plot_kinase_enrichment <- function(result, labels = NULL, lfc = 1,
 #'   Default is \code{1}.
 #' @param pval Numeric FDR threshold for automatic labeling. Default is \code{0.05}.
 #' @param title Character string for the plot title. Default is \code{NULL}.
+#' @param n_labels Number of kinases to label automatically in each direction,
+#'   most significant first. Default is \code{10}.
 #'
 #' @return A \code{ggplot} object.
 #'
@@ -1501,7 +1512,7 @@ plot_kinase_enrichment <- function(result, labels = NULL, lfc = 1,
 #'
 #' @export
 plot_kinase_mea <- function(result, labels = NULL, nes = 1,
-                             pval = 0.05, title = NULL) {
+                             pval = 0.05, title = NULL, n_labels = 10) {
   .kl_volcano(result,
               score_col    = "NES",
               adj_pval_col = "FDR",
@@ -1510,5 +1521,6 @@ plot_kinase_mea <- function(result, labels = NULL, nes = 1,
               labels       = labels,
               title        = title,
               x_label      = "NES",
-              y_label      = "-log10(FDR)")
+              y_label      = "-log10(FDR)",
+              n_labels     = n_labels)
 }
