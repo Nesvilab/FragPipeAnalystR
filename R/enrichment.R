@@ -1121,6 +1121,10 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
   # kinase-library.phosphosite.org before it moved to the kinase-library Python package
   website = list(score = "dominant_enrichment_value_log2", p_log10 = "dominant_adjusted_p_value_log10_abs",
                  x_label = "Enrichment Score", y_label = "-log10(adjusted p-value)"),
+  # kinase-library.phosphosite.org, Fisher enrichment. The column is "Log<subscript 2>(Frequency Factor)"; the
+  # subscript is not a letter or digit.
+  fisher = list(score = "log_frequency_factor", p = "adjusted_p_value",
+                x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
   # kinase-library Python package: differential phosphorylation, up- and downregulated sites combined
   differential = list(score = "most_sig_log2_freq_factor", p = "most_sig_fisher_adj_pval",
                       x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
@@ -1134,7 +1138,7 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
 # Internal: read a Kinase Library result file (tab- or comma-separated) and detect its format.
 # Returns the kinase, score and neg_log10_p of each kinase, and the axis labels.
 read_kinome_result <- function(file) {
-  data <- fread(file, stringsAsFactors = FALSE, data.table = FALSE)
+  data <- fread(file, stringsAsFactors = FALSE, data.table = FALSE, encoding = "UTF-8")
   cols <- gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(colnames(data))))
   found <- vapply(.kinome_formats, function(f) all(c(f$score, f$p, f$p_log10) %in% cols), logical(1))
   # the Python package writes the kinases as row names, which fread() calls V1
@@ -1175,7 +1179,9 @@ read_kinome_result <- function(file) {
 #'   formats.
 #' @param labels Character vector of kinase names to highlight in red.
 #'   Default is \code{NULL} (label kinases based on thresholds). Names must match
-#'   those in the file, for example "ERK2" rather than "MAPK1".
+#'   those in the file, for example "ERK2" rather than "MAPK1". The website and
+#'   the Python package name some kinases differently, such as "RSK1" and
+#'   "P90RSK".
 #' @param log2fc Numeric value for the threshold on the absolute enrichment
 #'   score (x-axis) for labeling kinases. Default is \code{NULL}: 1 for results
 #'   from the earlier version of the website and 0 (no threshold) otherwise.
@@ -1197,7 +1203,10 @@ read_kinome_result <- function(file) {
 #' @details
 #' The format is detected from the columns of the file:
 #' \itemize{
-#'   \item Differential phosphorylation analysis: \code{most_sig_log2_freq_factor}
+#'   \item Fisher enrichment on the website: \code{Log2(Frequency Factor)} and
+#'     \code{Adjusted p-value}
+#'   \item Differential phosphorylation analysis in the Python package:
+#'     \code{most_sig_log2_freq_factor}
 #'     and \code{most_sig_fisher_adj_pval}
 #'   \item Enrichment of a foreground over a background: \code{log2_freq_factor}
 #'     and \code{fisher_adj_pval}

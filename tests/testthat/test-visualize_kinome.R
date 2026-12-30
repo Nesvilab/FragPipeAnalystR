@@ -71,6 +71,25 @@ test_that("visualize_kinome detects the results of the kinase-library Python pac
   expect_equal(visualize_kinome(files$mea)$labels$y, "-log10(FDR)")
 })
 
+test_that("visualize_kinome reads the Fisher enrichment results of the website", {
+  # as downloaded: an empty first column, a subscript 2 in the score column and rounded values
+  file <- tempfile(fileext = ".tsv")
+  writeLines(enc2utf8(c(
+    paste("", "Kinase", "Gene Name", "Kinase Family", "Upregulated Sites (predicted/total)",
+          "Downregulated Sites (predicted/total)", "Unregulated Sites (predicted/total)", "Regulated Direction",
+          "Log\u2082(Frequency Factor)", "Nominal p-value", "Adjusted p-value", sep = "\t"),
+    "\tERK2\tMAPK1\tCMGC\t138 / 1404\t85 / 1825\t2659 / 32456\t+\t0.2627\t0.0183\t0.09036",
+    "\tRSK1\tRPS6KA1\tAGC\t51 / 1404\t27 / 1825\t515 / 32456\t+\t1.195\t2.18e-7\t0.00003389",
+    "\tTSSK2\tTSSK2\tCAMK\t109 / 1404\t189 / 1825\t2005 / 32456\t-\t-0.7454\t2.852e-11\t8.87e-9"
+  )), file, useBytes = TRUE)
+  result <- read_kinome_result(file)
+  expect_equal(result$format, "fisher")
+  expect_equal(result$data$kinase, c("ERK2", "RSK1", "TSSK2"))
+  expect_equal(result$data$score, c(0.2627, 1.195, -0.7454))
+  expect_equal(result$data$neg_log10_p, -log10(c(0.09036, 0.00003389, 8.87e-9)))
+  expect_equal(labelled(visualize_kinome(file)), c("RSK1", "TSSK2"))
+})
+
 test_that("visualize_kinome accepts spaces and capitals in column names", {
   colnames(differential) <- c("A", "B", "Direction", "Most Sig Log2 Freq Factor", "P", "Most Sig Fisher Adj Pval")
   result <- read_kinome_result(write_result(differential, first_col = "Gene Name"))

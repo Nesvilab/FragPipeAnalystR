@@ -20,7 +20,9 @@ formats.}
 
 \item{labels}{Character vector of kinase names to highlight in red.
 Default is \code{NULL} (label kinases based on thresholds). Names must match
-those in the file, for example "ERK2" rather than "MAPK1".}
+those in the file, for example "ERK2" rather than "MAPK1". The website and
+the Python package name some kinases differently, such as "RSK1" and
+"P90RSK".}
 
 \item{log2fc}{Numeric value for the threshold on the absolute enrichment
 score (x-axis) for labeling kinases. Default is \code{NULL}: 1 for results
@@ -52,7 +54,10 @@ package.
 \details{
 The format is detected from the columns of the file:
 \itemize{
-  \item Differential phosphorylation analysis: \code{most_sig_log2_freq_factor}
+  \item Fisher enrichment on the website: \code{Log2(Frequency Factor)} and
+    \code{Adjusted p-value}
+  \item Differential phosphorylation analysis in the Python package:
+    \code{most_sig_log2_freq_factor}
     and \code{most_sig_fisher_adj_pval}
   \item Enrichment of a foreground over a background: \code{log2_freq_factor}
     and \code{fisher_adj_pval}
