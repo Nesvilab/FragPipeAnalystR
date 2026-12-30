@@ -1000,7 +1000,8 @@ write_gct <- function(ds, ofile, precision=4, appenddim=TRUE, ver=3) {
 #' @references
 #' Mueller-Dott S. et al. Comprehensive evaluation of phosphoproteomic-based kinase
 #' activity inference. \doi{10.1101/2024.06.27.601117}. Data:
-#' \url{https://zenodo.org/records/14824013}
+#' \url{https://zenodo.org/records/14824013}. The files written by this function are also
+#' at \url{https://zenodo.org/records/25777172}.
 #'
 #' @examples
 #' \dontrun{
