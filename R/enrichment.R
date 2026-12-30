@@ -1128,9 +1128,6 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
   # kinase-library Python package: differential phosphorylation, up- and downregulated sites combined
   differential = list(score = "most_sig_log2_freq_factor", p = "most_sig_fisher_adj_pval",
                       x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
-  # kinase-library Python package: foreground against background
-  binary = list(score = "log2_freq_factor", p = "fisher_adj_pval",
-                x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
   # kinase-library Python package: motif enrichment analysis
   mea = list(score = "nes", p = "fdr", x_label = "Normalized Enrichment Score (NES)", y_label = "-log10(FDR)")
 )
@@ -1203,13 +1200,12 @@ read_kinome_result <- function(file) {
 #' @details
 #' The format is detected from the columns of the file:
 #' \itemize{
-#'   \item Fisher enrichment on the website: \code{Log2(Frequency Factor)} and
+#'   \item Fisher enrichment (differential phosphorylation) on the website:
+#'     \code{Log2(Frequency Factor)} and
 #'     \code{Adjusted p-value}
 #'   \item Differential phosphorylation analysis in the Python package:
 #'     \code{most_sig_log2_freq_factor}
 #'     and \code{most_sig_fisher_adj_pval}
-#'   \item Enrichment of a foreground over a background: \code{log2_freq_factor}
-#'     and \code{fisher_adj_pval}
 #'   \item Motif enrichment analysis (MEA): \code{NES} and \code{FDR}
 #'   \item Earlier version of the website: \code{dominant_enrichment_value_log2}
 #'     and \code{dominant_adjusted_p_value_log10_abs}
