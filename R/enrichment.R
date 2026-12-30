@@ -1165,7 +1165,7 @@ visualize_kinome <- function(tsv_file, labels=NULL, log2fc=1, pval=0.05, legacy=
   if (is.null(labels)){
     p <- ggplot(data, aes(x=dominant_enrichment_value_log2, y=dominant_adjusted_p_value_log10_abs, label=kinase)) +
       geom_point() +
-      geom_text_repel(data=subset(data, abs(dominant_enrichment_value_log2) > log2fc & (dominant_adjusted_p_value_log10_abs) > -log(pval))) +
+      geom_text_repel(data=subset(data, abs(dominant_enrichment_value_log2) > log2fc & dominant_adjusted_p_value_log10_abs > -log10(pval))) +
       theme_bw() +
       theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
             panel.background = element_blank(), axis.line = element_line(colour = "black")) +
