@@ -966,6 +966,86 @@ write_gct <- function(ds, ofile, precision=4, appenddim=TRUE, ver=3) {
   cat("Saved.\n")
 }
 
+#' Prepare the curated kinase-substrate library of benchmarKIN for PTM-SEA
+#'
+#' Writes the curated kinase-substrate library used in the benchmark of kinase
+#' activity inference by Mueller-Dott et al. as a signature file (GMT) for
+#' PTM-SEA. It can be used instead of PTMsigDB. The two overlap, so their results
+#' are not independent.
+#'
+#' @param outfile Character string specifying the output file path for the GMT file.
+#' @param library Path or URL of the library, a CSV file with the columns
+#'   \code{source} (kinase), \code{target} (such as "HDAC5_S259") and
+#'   \code{sequence} (15 residues, phosphosite in the center). Default is the file
+#'   published with the benchmark, which is downloaded from Zenodo.
+#' @param prefix Character string put before the gene symbol of the kinase in the
+#'   names of the signatures. Default is "KINASE-benchmarKIN_", which gives names
+#'   such as "KINASE-benchmarKIN_AKT1".
+#'
+#' @return Writes a GMT file to the specified path. Returns the signatures
+#'   invisibly as a named list of sequences.
+#'
+#' @details
+#' The library combines PhosphoSitePlus, PTMsigDB (without iKiP-DB) and the gold
+#' standard set of GPS 5.0. The sequences are written in the format of the
+#' "flanking" version of PTMsigDB, which matches the output of
+#' \code{\link{prepare_PTMSEA}}. All sites are marked as up (\code{;u}), because
+#' they are phosphorylated by the kinase. Sites without a sequence and sites other
+#' than S, T and Y are left out.
+#'
+#' Please cite the benchmark and the original resources when you use the library,
+#' and check their terms: PhosphoSitePlus does not allow commercial use without a
+#' license.
+#'
+#' @references
+#' Mueller-Dott S. et al. Comprehensive evaluation of phosphoproteomic-based kinase
+#' activity inference. \doi{10.1101/2024.06.27.601117}. Data:
+#' \url{https://zenodo.org/records/14824013}
+#'
+#' @examples
+#' \dontrun{
+#' prepare_PTMSEA_library("benchmarkin.curated.flanking.human.gmt")
+#'
+#' # Use it in PTM-SEA
+#' ssGSEA2::run_ssGSEA2("ptmsea_input.gct",
+#'                      gene.set.databases = "benchmarkin.curated.flanking.human.gmt")
+#' }
+#'
+#' @seealso \code{\link{prepare_PTMSEA}}, \code{\link{visualize_PTMSEA}}
+#'
+#' @noRd
+prepare_PTMSEA_library <- function(outfile,
+                                   library = "https://zenodo.org/records/14824013/files/curated_library.csv?download=1",
+                                   prefix = "KINASE-benchmarKIN_") {
+  data <- utils::read.csv(library, stringsAsFactors = FALSE)
+  missing_cols <- setdiff(c("source", "target", "sequence"), colnames(data))
+  if (length(missing_cols) > 0) {
+    stop("Columns missing in the library: ", paste(missing_cols, collapse = ", "), call. = FALSE)
+  }
+  data$sequence <- toupper(data$sequence)
+  # PTM-SEA matches sequences exactly, so only complete windows around a phosphosite can be used
+  usable <- grepl("^[A-Z_]{7}[STY][A-Z_]{7}$", data$sequence)
+  if (!any(usable)) {
+    stop("The library has no sequences of 15 residues with the phosphosite in the center.", call. = FALSE)
+  }
+  if (any(!usable)) {
+    message(sum(!usable), " of ", nrow(data), " kinase-substrate pairs have no usable sequence and are left out.")
+  }
+  data <- data[usable, ]
+  # related proteins can share a sequence
+  data <- data[!duplicated(data[, c("source", "sequence")]), ]
+  signatures <- split(data$sequence, data$source)
+  targets <- split(data$target, data$source)
+  lines <- vapply(names(signatures), function(kinase) {
+    paste(c(paste0(prefix, kinase),
+            paste0("n=", length(signatures[[kinase]]), "|", paste(targets[[kinase]], collapse = "|")),
+            paste0(signatures[[kinase]], "-p;u")), collapse = "\t")
+  }, character(1))
+  writeLines(lines, outfile)
+  names(signatures) <- paste0(prefix, names(signatures))
+  invisible(signatures)
+}
+
 #' Visualize PTM-SEA results
 #'
 #' Creates a dot plot visualization of PTM Signature Enrichment Analysis results
