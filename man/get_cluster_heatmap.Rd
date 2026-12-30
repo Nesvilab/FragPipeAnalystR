@@ -2,7 +2,7 @@
 % Please edit documentation in R/heatmap.R
 \name{get_cluster_heatmap}
 \alias{get_cluster_heatmap}
-\title{Plot heatmap using differentially expressed features}
+\title{Clustered heatmap of differentially expressed proteins}
 \usage{
 get_cluster_heatmap(
   dep,
@@ -21,6 +21,87 @@ get_cluster_heatmap(
   ...
 )
 }
+\arguments{
+\item{dep}{A \code{SummarizedExperiment} object containing differential
+expression results from \code{\link{test_limma}} or \code{\link{test_diff}}
+with significance annotations from \code{\link{add_rejections}}.}
+
+\item{type}{Character string specifying the data to visualize:
+\itemize{
+  \item \code{"contrast"}: Log2 fold changes for each contrast
+  \item \code{"centered"}: Mean-centered log2 intensities per sample
+}}
+
+\item{kmeans}{Logical indicating whether to perform k-means clustering
+on proteins. Default is \code{FALSE} (hierarchical clustering).}
+
+\item{k}{Numeric value for the number of k-means clusters when
+\code{kmeans = TRUE}. Default is 6.}
+
+\item{col_limit}{Numeric value for the color scale limits (-col_limit to
++col_limit). Default is 6.}
+
+\item{indicate}{Character vector specifying colData columns for heatmap
+annotation. Only applicable when \code{type = "centered"}.
+Default is \code{NULL}.}
+
+\item{alpha}{Numeric value for the significance threshold on adjusted
+p-values. Default is 0.01.}
+
+\item{lfc}{Numeric value for the log2 fold change threshold. Default is 1.}
+
+\item{clustering_distance}{Character string for the distance metric used
+in hierarchical clustering. Options include "euclidean", "pearson",
+"spearman", "gower" (for data with missing values), etc.}
+
+\item{row_font_size}{Numeric value for protein name font size. Default is 6.}
+
+\item{col_font_size}{Numeric value for sample/contrast name font size.
+Default is 10.}
+
+\item{plot}{Logical indicating whether to draw the heatmap. Default is \code{TRUE}.}
+
+\item{...}{Additional arguments passed to \code{ComplexHeatmap::Heatmap()}.}
+}
+\value{
+A list containing:
+  \itemize{
+    \item The ComplexHeatmap object
+    \item Row cluster order information
+  }
+  If no differentially expressed proteins are found, returns a ggplot
+  object with a message.
+}
 \description{
-Plot heatmap using differentially expressed features
+Creates a heatmap visualization of differentially expressed proteins with
+hierarchical or k-means clustering, showing either fold changes or
+centered intensities.
+}
+\details{
+Only proteins meeting both the \code{alpha} (adjusted p-value) and \code{lfc}
+(log2 fold change) thresholds are included in the heatmap. When data contains
+missing values, Gower distance is automatically used for clustering.
+
+K-means clusters are ordered by their average fold change magnitude to
+facilitate interpretation.
+}
+\examples{
+\dontrun{
+# Basic cluster heatmap with fold changes
+get_cluster_heatmap(se_diff, type = "contrast")
+
+# Centered intensities with k-means clustering
+get_cluster_heatmap(se_diff, type = "centered", kmeans = TRUE, k = 4)
+
+# With condition annotation
+get_cluster_heatmap(se_diff, type = "centered", indicate = "condition")
+
+# Stricter thresholds
+get_cluster_heatmap(se_diff, alpha = 0.001, lfc = 2)
+}
+
+}
+\seealso{
+\code{\link{plot_correlation_heatmap}}, \code{\link{test_limma}},
+  \code{\link{add_rejections}}
 }

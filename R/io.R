@@ -458,7 +458,8 @@ readExpDesign <- function(exp_anno_path, type = "TMT", lfq_type="Intensity", low
 #'   \code{\link{readResultRData}}
 #'
 #' @importFrom SummarizedExperiment SummarizedExperiment colData colData<-
-#'   rowData rowData<- metadata metadata<-
+#'   rowData rowData<-
+#' @importFrom S4Vectors metadata metadata<-
 #'
 #' @export
 make_se_from_files <- function(quant_table_path, exp_anno_path, type = "TMT", level = NULL, exp_type=NULL,

@@ -2,7 +2,7 @@
 % Please edit documentation in R/heatmap.R
 \name{plot_correlation_heatmap}
 \alias{plot_correlation_heatmap}
-\title{Plot correlation heatmap}
+\title{Plot sample correlation heatmap}
 \usage{
 plot_correlation_heatmap(
   dep,
@@ -18,6 +18,65 @@ plot_correlation_heatmap(
   ...
 )
 }
+\arguments{
+\item{dep}{A \code{SummarizedExperiment} object containing proteomics data.}
+
+\item{significant}{Logical indicating whether to use only significant proteins
+for correlation calculation. Requires a "significant" column from
+\code{\link{add_rejections}}. Default is \code{FALSE}.}
+
+\item{lower}{Numeric value (-1 to 1) for the lower bound of the color scale.
+Default is -1.}
+
+\item{upper}{Numeric value (-1 to 1) for the upper bound of the color scale.
+Default is 1.}
+
+\item{pal}{Character string specifying the RColorBrewer palette name.
+Must be a sequential or diverging palette (not qualitative).
+Default is "PRGn".}
+
+\item{pal_rev}{Logical indicating whether to reverse the color palette.
+Default is \code{FALSE}.}
+
+\item{indicate}{Character vector specifying colData columns to use for
+heatmap annotation. Default is \code{NULL}.}
+
+\item{font_size}{Numeric value for sample name font size. Default is 10.}
+
+\item{exp}{Character string for experiment type. If \code{NULL}, uses
+metadata value. Default is \code{NULL}.}
+
+\item{use}{Character string specifying how to handle missing values in
+correlation calculation. Passed to \code{cor()}. Default is "complete.obs".}
+
+\item{...}{Additional arguments passed to \code{ComplexHeatmap::Heatmap()}.}
+}
+\value{
+A ComplexHeatmap object showing the sample correlation matrix
+  with hierarchical clustering.
+}
 \description{
-Plot correlation heatmap
+Creates a heatmap visualization of Pearson correlation coefficients between
+all sample pairs, useful for quality control and identifying outliers.
+}
+\details{
+High correlations between biological replicates and distinct clustering
+of different conditions indicate good data quality. Samples that don't
+cluster with their replicates may be outliers.
+}
+\examples{
+\dontrun{
+# Basic correlation heatmap
+plot_correlation_heatmap(se)
+
+# With condition annotation
+plot_correlation_heatmap(se, indicate = "condition")
+
+# Using only significant proteins
+plot_correlation_heatmap(se_diff, significant = TRUE)
+}
+
+}
+\seealso{
+\code{\link{plot_pca}}, \code{\link{get_cluster_heatmap}}
 }

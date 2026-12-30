@@ -2,28 +2,50 @@
 % Please edit documentation in R/io.R
 \name{make_unique}
 \alias{make_unique}
-\title{Make unique names}
+\title{Generate unique feature identifiers}
 \usage{
 make_unique(proteins, names, ids, delim = ";")
 }
 \arguments{
-\item{proteins}{Data.frame,
-Protein table for which unique names will be created.}
+\item{proteins}{A data.frame containing the protein/peptide data table.}
 
-\item{names}{Character(1),
-Name of the column containing feature names.}
+\item{names}{Character string specifying the column name containing
+feature names (e.g., "Gene" or "Protein ID").}
 
-\item{ids}{Character(1),
-Name of the column containing feature IDs.}
+\item{ids}{Character string specifying the column name containing
+feature identifiers (e.g., "Protein.Group" or "Index").}
 
-\item{delim}{Character(1),
-Sets the delimiter separating the feature names within one protein group.}
+\item{delim}{Character string specifying the delimiter used to separate
+multiple names within a single entry. Default is ";".}
 }
 \value{
-A data.frame with the additional variables
-"name" and "ID" containing unique names and identifiers, respectively.
+A data.frame with two additional columns:
+  \itemize{
+    \item \code{name}: Unique feature names (uses ID if name is missing)
+    \item \code{ID}: Feature identifiers (same as ids column)
+  }
+  Names are made unique by appending numbers when duplicates exist.
 }
 \description{
-\code{make_unique} generates unique identifiers
-for a proteomics dataset based on "name" and "id" columns. (from DEP)
+Creates unique identifiers for a proteomics dataset based on specified
+name and ID columns. This is required before creating a SummarizedExperiment
+object to ensure each row has a unique identifier.
+}
+\details{
+This function is adapted from the DEP package. When duplicate names are
+encountered, they are made unique by appending ".1", ".2", etc.
+If a name is empty or NA, the ID is used instead.
+}
+\examples{
+\dontrun{
+# Make unique identifiers for protein data
+proteins_unique <- make_unique(protein_table, "Gene", "Protein.Group")
+
+# Make unique identifiers for peptide data
+peptides_unique <- make_unique(peptide_table, "Protein ID", "Index")
+}
+
+}
+\seealso{
+\code{\link{make_se_from_files}}, \code{\link{make_se_customized}}
 }

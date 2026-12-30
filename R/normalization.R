@@ -86,7 +86,7 @@ MD_normalization <- function(se) {
 #' to LFQ and DIA data types.
 #'
 #' @examples
-#' \dontrun
+#' \dontrun{
 #' se_normalized <- VSN_normalization(se)
 #' }
 #'

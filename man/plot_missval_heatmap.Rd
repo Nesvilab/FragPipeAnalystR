@@ -6,6 +6,31 @@
 \usage{
 plot_missval_heatmap(se)
 }
+\arguments{
+\item{se}{A \code{SummarizedExperiment} object containing proteomics data
+with missing values.}
+}
+\value{
+A ComplexHeatmap object showing the missing value pattern where
+  white cells represent missing values and black cells represent valid values.
+  Only proteins with at least one missing value are displayed.
+}
 \description{
-Plot missing value heatmap
+Creates a binary heatmap visualization showing the pattern of missing values
+across samples and proteins.
+}
+\details{
+This visualization helps identify whether missing values are randomly
+distributed or show systematic patterns (e.g., all missing in certain
+samples or conditions), which can inform imputation strategy selection.
+}
+\examples{
+\dontrun{
+# Plot missing value pattern
+plot_missval_heatmap(se)
+}
+
+}
+\seealso{
+\code{\link{plotCumulativeMissingPercent}}, \code{\link{impute}}
 }

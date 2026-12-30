@@ -61,7 +61,8 @@
 #' plot_pca(se, x = 1, y = 3)
 #' }
 #'
-#' @seealso \code{\link{plot_correlation_heatmap}}
+#' @seealso \code{\link{plot_mds}}, \code{\link{plot_umap}},
+#'   \code{\link{plot_correlation_heatmap}}
 #'
 #' @importFrom ggplot2 ggplot aes geom_point labs theme_bw theme element_blank
 #'   element_line facet_wrap geom_text
@@ -400,6 +401,47 @@ plot_pca <- function(dep, x = 1, y = 2, indicate = c("condition", "replicate"),
   }
 }
 
+#' Uniform Manifold Approximation and Projection (UMAP) plot
+#'
+#' Creates a UMAP visualization of the samples, with options for static
+#' (ggplot2) or interactive (plotly) output.
+#'
+#' @param dep A \code{SummarizedExperiment} object containing proteomics data.
+#' @param indicate Character vector specifying colData columns to use for
+#'   coloring/shaping points. Maximum of 3 features allowed (2 for interactive
+#'   plots). Default is \code{c("condition", "replicate")}.
+#' @param min_dist,n_neighbors,metric,init Passed to \code{\link[uwot]{umap}}.
+#'   Defaults are 0.01, 15, \code{"euclidean"} and \code{"spectral"}. With few
+#'   samples, set \code{n_neighbors} to no more than the number of samples.
+#' @param seed Integer random seed. Set it to get the same layout on every run.
+#'   Default is \code{NULL} (a different layout each time).
+#' @param label Logical indicating whether to add sample labels to points.
+#'   Default is \code{FALSE}.
+#' @param n Numeric value specifying the number of top variable features to use.
+#'   Set to 0 to use all features. Default is 500. Features with missing values
+#'   are not used.
+#' @param point_size,label_size Numeric values specifying the size of points and
+#'   labels. Defaults are 8 and 3.
+#' @param plot Logical indicating whether to return a plot (\code{TRUE}, the
+#'   default) or a data frame of UMAP coordinates (\code{FALSE}).
+#' @param ID_col Character string specifying the column in colData that matches
+#'   the column names of the assay. Default is "sample_name".
+#' @param exp Character string specifying the experiment type. If \code{NULL}
+#'   (default), uses the value from metadata.
+#' @param interactive Logical indicating whether to create a plotly plot instead
+#'   of a ggplot2 plot. Default is \code{FALSE}.
+#'
+#' @return A \code{ggplot} or \code{plotly} object, or a data frame with the
+#'   UMAP coordinates and indicated features when \code{plot = FALSE}.
+#'
+#' @examples
+#' \dontrun{
+#' plot_umap(se, indicate = "condition", seed = 1)
+#' plot_umap(se, n_neighbors = 5, seed = 1, plot = FALSE)
+#' }
+#'
+#' @seealso \code{\link{plot_pca}}, \code{\link{plot_mds}}
+#'
 #' @importFrom stats runif setNames as.formula sd
 #' @export
 plot_umap <- function(dep, indicate = c("condition", "replicate"), min_dist = 0.01, n_neighbors = 15, metric = 'euclidean', init = 'spectral',

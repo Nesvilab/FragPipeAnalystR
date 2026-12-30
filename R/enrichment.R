@@ -223,7 +223,7 @@ plot_GSEA <- function(gsea_result, categroies=15) {
 #'   }
 #'
 #' @examples
-#' \dontrun
+#' \dontrun{
 #' # ORA for up-regulated proteins using Enrichr
 #' or_result <- or_test(se_diff, database = "GO Biological Process",
 #'                      direction = "UP", alpha = 0.05)

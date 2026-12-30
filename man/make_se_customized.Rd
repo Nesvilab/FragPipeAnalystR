@@ -2,8 +2,7 @@
 % Please edit documentation in R/io.R
 \name{make_se_customized}
 \alias{make_se_customized}
-\title{Data.frame to SummarizedExperiment object
-conversion using an experimental design}
+\title{Create SummarizedExperiment from data.frame}
 \usage{
 make_se_customized(
   proteins_unique,
@@ -17,25 +16,65 @@ make_se_customized(
 )
 }
 \arguments{
-\item{proteins_unique}{Data.frame,
-Protein table with unique names annotated in the 'name' column
-(output from \code{\link{make_unique}()}).}
+\item{proteins_unique}{A data.frame with unique feature identifiers,
+typically output from \code{\link{make_unique}()}. Must contain
+'name' and 'ID' columns.}
 
-\item{columns}{Integer vector,
-Column numbers indicating the columns containing the assay data.}
+\item{columns}{Integer vector specifying the column indices containing
+the intensity/abundance data.}
 
-\item{expdesign}{Data.frame,
-Experimental design with 'label', 'condition' and 'replicate' information.}
+\item{expdesign}{A data.frame containing the experimental design with
+required columns: 'label', 'condition', 'replicate', and 'sample_name'.}
 
-\item{exp}{quantification method i.e. LFQ, TMT, or DIA}
+\item{log2transform}{Logical indicating whether to log2-transform the
+intensity values. Default is \code{FALSE}.}
 
-\item{level}{which level of the quantification table summarized at. For example, protein or peptide}
+\item{exp}{Character string specifying the quantification method.
+Options are "LFQ", "TMT", or "DIA". Default is "LFQ".}
+
+\item{lfq_type}{Character string specifying the LFQ intensity type
+(for LFQ experiments). Default is \code{NULL}.}
+
+\item{level}{Character string specifying the quantification level
+(e.g., "protein", "peptide", "site"). Default is \code{NULL}.}
+
+\item{exp_type}{Character string specifying the experiment type
+(e.g., "global", "phospho"). Default is \code{NULL}.}
 }
 \value{
-A SummarizedExperiment object
-with log2-transformed values.
+A \code{SummarizedExperiment} object containing:
+  \itemize{
+    \item \code{assay}: Intensity matrix (optionally log2-transformed)
+    \item \code{rowData}: Feature annotations
+    \item \code{colData}: Sample metadata from expdesign
+    \item \code{metadata}: Analysis settings (exp, level, exp_type, etc.)
+  }
+  Zero values in the intensity data are converted to NA.
 }
 \description{
-\code{make_se_customized} creates a SummarizedExperiment object
-based on two data.frames: the protein table and experimental design.
+Converts a protein/peptide data.frame and experimental design into a
+SummarizedExperiment object. This is the core function for creating
+analysis-ready data structures.
+}
+\details{
+This function is adapted from the DEP package. It performs the following:
+\enumerate{
+  \item Extracts intensity columns based on indices
+  \item Converts zeros to NA
+  \item Optionally log2-transforms the data
+  \item Matches samples between data and experimental design
+  \item Creates the SummarizedExperiment structure
+}
+}
+\examples{
+\dontrun{
+# Create SE from prepared data
+se <- make_se_customized(proteins_unique, columns = 5:20,
+                         expdesign = exp_design, log2transform = TRUE,
+                         exp = "LFQ", level = "protein")
+}
+
+}
+\seealso{
+\code{\link{make_unique}}, \code{\link{make_se_from_files}}
 }
