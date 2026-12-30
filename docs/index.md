@@ -29,9 +29,13 @@ To use FragPipeAnalystR, follow the same instruction for [preparing the input fi
 
 - [LFQ AP-MS protein level analysis](global_LFQ_prot_tutorial.html) 
 
+- [LFQ AP-MS peptide level analysis](global_LFQ_peptide_tutorial.html)
+
 - [TMT ccRCC protein level analysis](global_TMT_prot_tutorial.html)
 
 - [DIA ccRCC protein level analysis](global_DIA_prot_tutorial.html)
+
+- [DIA LiP-MS peptide level analysis](global_DIA_peptide_tutorial.html)
 
 - [TMT ccRCC phosphosite analysis](phospho_TMT_tutorial.html)
 
