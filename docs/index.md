@@ -14,7 +14,7 @@ renv::install("bioc::SummarizedExperiment")
 renv::install("bioc::cmapR")
 renv::install("bioc::ConsensusClusterPlus")
 # latest version
-renv::install("Nesvilab/FragPipeAnalystR@v1.1.0")
+renv::install("Nesvilab/FragPipeAnalystR@v1.2.1")
 # or dev version
 renv::install("Nesvilab/FragPipeAnalystR")
 
