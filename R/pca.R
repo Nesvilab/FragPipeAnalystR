@@ -400,6 +400,46 @@ plot_pca <- function(dep, x = 1, y = 2, indicate = c("condition", "replicate"),
   }
 }
 
+#' Multidimensional scaling (MDS) plot
+#'
+#' Creates a classical MDS visualization of the samples, with options for static
+#' (ggplot2) or interactive (plotly) output.
+#'
+#' @param dep A \code{SummarizedExperiment} object containing proteomics data.
+#' @param x,y Numeric values specifying which dimensions to plot. Defaults are
+#'   1 and 2. Interactive plots always show dimensions 1 and 2.
+#' @param indicate Character vector specifying colData columns to use for
+#'   coloring/shaping points. Maximum of 3 features allowed (2 for interactive
+#'   plots). Default is \code{c("condition", "replicate")}.
+#' @param dist_method Distance between samples: \code{"euclidean"} (default),
+#'   \code{"correlation"} (1 - Pearson correlation) or \code{"manhattan"}.
+#' @param label Logical indicating whether to add sample labels to points.
+#'   Default is \code{FALSE}.
+#' @param n Numeric value specifying the number of top variable features to use.
+#'   Set to 0 to use all features. Default is 500. Features with missing values
+#'   are not used.
+#' @param point_size,label_size Numeric values specifying the size of points and
+#'   labels. Defaults are 8 and 3.
+#' @param plot Logical indicating whether to return a plot (\code{TRUE}, the
+#'   default) or a data frame of MDS coordinates (\code{FALSE}).
+#' @param ID_col Character string specifying the column in colData that matches
+#'   the column names of the assay. Default is "sample_name".
+#' @param exp Character string specifying the experiment type. If \code{NULL}
+#'   (default), uses the value from metadata.
+#' @param interactive Logical indicating whether to create a plotly plot instead
+#'   of a ggplot2 plot. Default is \code{FALSE}.
+#'
+#' @return A \code{ggplot} or \code{plotly} object, or a data frame with the MDS
+#'   coordinates and indicated features when \code{plot = FALSE}.
+#'
+#' @examples
+#' \dontrun{
+#' plot_mds(se, indicate = "condition")
+#' plot_mds(se, dist_method = "correlation", plot = FALSE)
+#' }
+#'
+#' @seealso \code{\link{plot_pca}}, \code{\link{plot_umap}}
+#'
 #' @importFrom stats cmdscale dist cor as.dist setNames as.formula sd
 #' @export
 plot_mds <- function(dep, x = 1, y = 2, indicate = c("condition", "replicate"),
