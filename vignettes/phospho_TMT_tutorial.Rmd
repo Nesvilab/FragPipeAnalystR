@@ -72,6 +72,7 @@ plot_feature(se, c("P14618",
 
 One of the frequent analysis we do is differential expression analysis to understand the difference between tumor and NAT. It can be performed through following commands:
 
+### Before normalization
 ```{r, include=T, warning=F}
 de_result <-test_limma(se_phospho, type = "all")
 de_result_updated <- add_rejections(de_result)
@@ -80,11 +81,16 @@ plot_volcano(de_result_updated, "Tumor_vs_NAT")
 
 As you can see, there are many phosphosites upregulated and downregulated in this comparison. This gives a lot of research opportunities. For example, CAK2 (P51636) has been associated with [maintaining kidney cancer malignant](https://pubmed.ncbi.nlm.nih.gov/30288056/). Further investigating this phoshphosite (S36) might help us understand its mechanism. One thing that needs to be noted here is that the abundance of phosphopeptides is usually correlated with its protein abundance, so it might be just because the protein abundance of CAK2 is upregulated in ccRCC. It might be worth to check with the global proteome available as well. 
 
+### After normalization
+The same analysis on the data normalized by protein abundance shows the changes in phosphorylation beyond those of the parent proteins:
+
 ```{r, include=T, warning=F}
 normalized_de_result <- test_limma(normalized_se, type = "all")
 normalized_de_result_updated <- add_rejections(normalized_de_result)
-plot_volcano(de_result_updated, "Tumor_vs_NAT")
+plot_volcano(normalized_de_result_updated, "Tumor_vs_NAT")
 ```
+
+Fewer phosphosites pass the cutoffs after normalization. For example, S36 of P51636 is still significantly higher in tumors, but its log2 fold change drops from 1.99 to 0.94, so part of the difference came from the protein abundance.
 
 ## Enrichment analysis
 One of the key difference between peptide-level analysis of PTMs we demonstrated here and protein level analysis is that PTMs usually act in a site-specific manner. Here, we provide the way to help users perform enrichment analysis site-specifically through creating the input file you needed for [PTM-SEA](https://doi.org/10.1074/mcp.tir118.000943).
