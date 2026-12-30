@@ -55,12 +55,13 @@ package.
 The format is detected from the columns of the file:
 \itemize{
   \item Fisher enrichment (differential phosphorylation) on the website:
-    \code{Log2(Frequency Factor)} and
-    \code{Adjusted p-value}
+    \code{Log2(Frequency Factor)} and \code{Adjusted p-value}
+  \item Motif enrichment analysis (MEA) on the website:
+    \code{Normalized Enrichment Score} and \code{False Discovery Rate}
   \item Differential phosphorylation analysis in the Python package:
-    \code{most_sig_log2_freq_factor}
-    and \code{most_sig_fisher_adj_pval}
-  \item Motif enrichment analysis (MEA): \code{NES} and \code{FDR}
+    \code{most_sig_log2_freq_factor} and
+    \code{most_sig_fisher_adj_pval}
+  \item MEA in the Python package: \code{NES} and \code{FDR}
   \item Earlier version of the website: \code{dominant_enrichment_value_log2}
     and \code{dominant_adjusted_p_value_log10_abs}
 }

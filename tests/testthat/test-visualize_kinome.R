@@ -88,6 +88,25 @@ test_that("visualize_kinome reads the Fisher enrichment results of the website",
   expect_equal(labelled(visualize_kinome(file)), c("RSK1", "TSSK2"))
 })
 
+test_that("visualize_kinome reads the motif enrichment results of the website", {
+  file <- tempfile(fileext = ".tsv")
+  writeLines(c(
+    paste("", "Kinase", "Gene Name", "Kinase Family", "Enrichment Score", "Normalized Enrichment Score",
+          "P-Value", "False Discovery Rate", "Subs Fraction", sep = "\t"),
+    "\tAAK1\tAAK1\tOther\t0.1886\t1.0106\t0.325\t0.441\t441/2316",
+    "\tRSK1\tRPS6KA1\tAGC\t0.3371\t1.6661\t0.001\t0.0001\t213/593",
+    "\tCK2A2\tCSNK2A2\tOther\t-0.3233\t-1.6687\t0.001\t0.0001\t1220/3995"
+  ), file)
+  result <- read_kinome_result(file)
+  expect_equal(result$format, "website_mea")
+  expect_equal(result$data$kinase, c("AAK1", "RSK1", "CK2A2"))
+  expect_equal(result$data$score, c(1.0106, 1.6661, -1.6687))
+  expect_equal(result$data$neg_log10_p, -log10(c(0.441, 0.0001, 0.0001)))
+  p <- visualize_kinome(file)
+  expect_equal(labelled(p), c("CK2A2", "RSK1"))
+  expect_equal(p$labels$y, "-log10(FDR)")
+})
+
 test_that("visualize_kinome accepts spaces and capitals in column names", {
   colnames(differential) <- c("A", "B", "Direction", "Most Sig Log2 Freq Factor", "P", "Most Sig Fisher Adj Pval")
   result <- read_kinome_result(write_result(differential, first_col = "Gene Name"))
