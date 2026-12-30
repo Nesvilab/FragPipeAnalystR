@@ -140,6 +140,47 @@ visualize_PTMSEA("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result
                  selected_concepts=c("KINASE-PSP_Akt1/AKT1", "KINASE-PSP_Akt3/AKT3", "KINASE-PSP_Akt2/AKT2",
                                      "KINASE-iKiP_AKT3", "KINASE-iKiP_AKT2", "PATH-WP_PI3K-Akt_signaling_pathway", "KINASE-iKiP_AKT1"))
 ```
+
+### PTM-SEA with the curated library of benchmarKIN
+PTM-SEA can also be run with other kinase-substrate libraries. [benchmarKIN](https://github.com/saezlab/benchmarKIN), a benchmark of kinase activity inference methods, provides a [curated library](https://zenodo.org/records/14824013) that combines PhosphoSitePlus, PTMsigDB, and the gold standard set of GPS 5.0. We provide it in the format PTM-SEA needs on [Zenodo](https://zenodo.org/records/25777172) (`benchmarkin.curated.flanking.human.gmt`). Note that the data from PhosphoSitePlus are licensed for non-commercial use. After downloading the file, run PTM-SEA on the same input as above, with this file as the database:
+
+``` {r, eval=F}
+res <- run_ssGSEA2("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_new/result.gct",
+                   output.prefix = "ccRCC",
+                   gene.set.databases = "/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_benchmarKIN/benchmarkin.curated.flanking.human.gmt",
+                   output.directory = "/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_benchmarKIN/result",
+                   sample.norm.type = "none",
+                   weight = 0.75,
+                   correl.type = "rank",
+                   statistic = "area.under.RES",
+                   output.score.type = "NES",
+                   nperm = 1000,
+                   min.overlap = 5,
+                   extended.output = T,
+                   global.fdr = FALSE,
+                   par=T,
+                   spare.cores=4,
+                   log.file ="/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_benchmarKIN/ccRCC_PTMSEA.log")
+```
+
+The result can be visualized in the same way:
+
+``` {r, include=T}
+visualize_PTMSEA("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_benchmarKIN/result/ccRCC-combined.gct", "Tumor_vs_NAT_diff")
+```
+
+The signatures are named by the gene symbols of the kinases. Here are the PKC and AKT kinases again:
+
+``` {r, include=T}
+visualize_PTMSEA("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/PTMSEA_benchmarKIN/result/ccRCC-combined.gct",
+                 "Tumor_vs_NAT_diff",
+                 selected_concepts=paste0("KINASE-benchmarKIN_", c("PRKCA", "PRKCB", "PRKCG", "PRKCD", "PRKCE", "PRKCH", "PRKCI", "PRKCQ", "PRKCZ",
+                                                                   "AKT1", "AKT2", "AKT3")))
+```
+
+Because this library and PTMsigDB share many kinase-substrate pairs, similar results from the two are expected and are not independent evidence.
+
+### Kinase Library
                                                       
 Alternatively, FragPipeAnalystR also provides ways to generate input and visualization for the [Kinase Library](https://kinase-library.phosphosite.org/). Here is the example of generating the input file:
 
