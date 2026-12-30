@@ -7,7 +7,7 @@ output:
 
 # Introduction
 
-Here we presented the usage of FragPipeAnalystR to perform AP-MS analysis in an alternative way. Previously, the protein-level analysis was demonstrated in the manuscript via FragPipe-Analyst website, but here we are going to analyze it at the peptide-level.
+Here we presented the usage of FragPipeAnalystR to perform AP-MS analysis in an alternative way. Previously, the protein-level analysis was demonstrated in the manuscript via FragPipe-Analyst website, but here we are going to analyze it at the peptide-level. You can download `combined_peptide.tsv` from [here](https://zenodo.org/records/25774667) and `experiment_annotation.tsv` from the "AP-MS" folder [here](https://zenodo.org/records/13147961).
 
 ## Reading input files
 ``` {r include=T, warning=F}
