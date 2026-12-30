@@ -141,32 +141,43 @@ visualize_PTMSEA("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result
                                      "KINASE-iKiP_AKT3", "KINASE-iKiP_AKT2", "PATH-WP_PI3K-Akt_signaling_pathway", "KINASE-iKiP_AKT1"))
 ```
                                                       
-Alternatively, FragPipeAnalystR also provides ways to generate input and visualization for the [Kinase Library](https://kinase-library.phosphosite.org/). Here is the example of generating the input file:
+Alternatively, FragPipeAnalystR also provides ways to generate input and visualization for the [Kinase Library](https://kinase-library.phosphosite.org/). The website (free login required) has two types of analysis, which need slightly different input files.
+
+### Fisher enrichment analysis
+This analysis compares the up- and downregulated phosphosites with the unregulated ones, so the input needs fold changes and p-values:
 
 ``` {r, include=T}
-prepare_kinome(de_result_updated, "Tumor_vs_NAT_diff", "/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/kinome_input_asterisk.tsv")
+prepare_kinome(de_result_updated, "Tumor_vs_NAT_diff", "/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/ccRCC_Tumor_vs_NAT_differential.tsv",
+               format = "central", p_col = "Tumor_vs_NAT_p.adj")
 ```
 
+On the website, upload the file under "Fisher Enrichment Analysis" > "Differential Phosphorylation" and select `peptide`, `log2fc` and `p.value` as the motif, logFC and p-value columns. Here, we set the log fold change threshold to 1 and the p-value threshold to 0.05 (the p-values in the file are already adjusted), and kept the default enrichment parameters (serine/threonine kinases, percentile rank, threshold 15). The downloaded result table can be visualized directly:
 
-And here is the result visualization:
 ``` {r, include=T}
-visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_result/enrichment-analysis-result-table.txt")
+visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/Differential_Enrichment.tsv")
 ```
 
-Similar to `visualize_PTMSEA`, users could specify the concepts of interests.
+Similar to `visualize_PTMSEA`, users could specify the kinases of interest. The names need to match those in the result table.
 
 ``` {r, include=T}
-AKT_labels <- c("AKT1", "AKT2", "ATK3")
-visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_result/enrichment-analysis-result-table.txt",
-                 labels=AKT_labels)
+AKT_labels <- c("AKT1", "AKT2", "AKT3")
+visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/Differential_Enrichment.tsv", labels=AKT_labels)
 ```
 
 ``` {r, include=T}
 PKC_labels <- c("PKCI", "PKCH", "PKCT", "PKCZ", "PKCE", "PKCD", "PKCG", "PKCA", "PKCB")
-visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_result/enrichment-analysis-result-table.txt",
-                 labels=PKC_labels)
+visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/Differential_Enrichment.tsv", labels=PKC_labels)
 ```
 
+### Motif enrichment analysis (MEA)
+MEA ranks all phosphosites by their fold changes and doesn't need any cutoff or p-values:
 
+``` {r, include=T}
+prepare_kinome(de_result_updated, "Tumor_vs_NAT_diff", "/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/ccRCC_Tumor_vs_NAT_ranked.tsv", format = "central")
+```
 
+Upload the file under "Motif Enrichment Analysis", select `peptide` as the motif column and `log2fc` as the ranking column, and visualize the downloaded result table in the same way. Many kinases share the lowest false discovery rate here, so we label fewer of them:
 
+``` {r, include=T}
+visualize_kinome("/Users/hsiaoyi/Documents/workspace/FragPipeR_manuscript/result/kinome_new/Gene_Set_Enrichment.tsv", n_labels=5)
+```
