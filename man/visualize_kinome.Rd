@@ -4,35 +4,67 @@
 \alias{visualize_kinome}
 \title{Visualize kinome enrichment analysis results}
 \usage{
-visualize_kinome(tsv_file, labels = NULL, log2fc = 1, pval = 0.05, legacy = F)
+visualize_kinome(
+  tsv_file,
+  labels = NULL,
+  log2fc = NULL,
+  pval = 0.05,
+  legacy = F,
+  n_labels = 10
+)
 }
 \arguments{
 \item{tsv_file}{Character string specifying the path to the kinase enrichment
-results file (downloaded from PhosphoSitePlus Kinase Library).}
+results file (tab- or comma-separated). See Details for the supported
+formats.}
 
 \item{labels}{Character vector of kinase names to highlight in red.
-Default is \code{NULL} (highlight based on thresholds).}
+Default is \code{NULL} (label kinases based on thresholds). Names must match
+those in the file, for example "ERK2" rather than "MAPK1". The website and
+the Python package name some kinases differently, such as "RSK1" and
+"P90RSK".}
 
-\item{log2fc}{Numeric value for the log2 enrichment score threshold for
-labeling kinases. Default is 1.}
+\item{log2fc}{Numeric value for the threshold on the absolute enrichment
+score (x-axis) for labeling kinases. Default is \code{NULL}: 1 for results
+from the earlier version of the website and 0 (no threshold) otherwise.}
 
-\item{pval}{Numeric value for the adjusted p-value threshold for labeling
-kinases. Default is 0.05.}
+\item{pval}{Numeric value for the adjusted p-value (or FDR) threshold for
+labeling kinases. Default is 0.05.}
 
-\item{legacy}{Logical indicating whether to use legacy file format parsing.
-Default is \code{FALSE}.}
+\item{legacy}{Not needed anymore: the file format is detected automatically.
+Kept so that existing code still runs.}
+
+\item{n_labels}{Maximum number of kinases to label in each direction when
+\code{labels} is \code{NULL}, most significant first. Use \code{Inf} to
+label all kinases that pass the thresholds. Default is 10.}
 }
 \value{
 A \code{ggplot} object showing a scatter plot where:
   \itemize{
-    \item X-axis: Log2 enrichment score
-    \item Y-axis: -log10 adjusted p-value
+    \item X-axis: Enrichment score
+    \item Y-axis: -log10 adjusted p-value or FDR
     \item Labels: Kinase names (either based on thresholds or specified labels)
   }
 }
 \description{
 Creates a volcano-style plot of kinase enrichment results from the
-PhosphoSitePlus Kinase Library analysis.
+PhosphoSitePlus Kinase Library website or the \code{kinase-library} Python
+package.
+}
+\details{
+The format is detected from the columns of the file:
+\itemize{
+  \item Fisher enrichment (differential phosphorylation) on the website:
+    \code{Log2(Frequency Factor)} and \code{Adjusted p-value}
+  \item Motif enrichment analysis (MEA) on the website:
+    \code{Normalized Enrichment Score} and \code{False Discovery Rate}
+  \item Differential phosphorylation analysis in the Python package:
+    \code{most_sig_log2_freq_factor} and
+    \code{most_sig_fisher_adj_pval}
+  \item MEA in the Python package: \code{NES} and \code{FDR}
+  \item Earlier version of the website: \code{dominant_enrichment_value_log2}
+    and \code{dominant_adjusted_p_value_log10_abs}
+}
 }
 \examples{
 \dontrun{
@@ -41,11 +73,11 @@ p <- visualize_kinome("kinase_enrichment_results.tsv")
 
 # Highlight specific kinases
 p <- visualize_kinome("kinase_enrichment_results.tsv",
-                      labels = c("AKT1", "MAPK1", "CDK1"))
+                      labels = c("AKT1", "ERK2", "CDK1"))
 
-# Use stricter thresholds
+# Use stricter thresholds and fewer labels
 p <- visualize_kinome("kinase_enrichment_results.tsv",
-                      log2fc = 2, pval = 0.01)
+                      log2fc = 2, pval = 0.01, n_labels = 5)
 }
 
 }

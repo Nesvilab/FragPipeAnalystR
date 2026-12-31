@@ -12,5 +12,6 @@ utils::globalVariables(c(
   "UMAP1", "UMAP2",
   "NA_count", "missPercent", "FeatureCount",
   "plex", "total_psm",
-  "ProteinID", "Index", "caseID"
+  "ProteinID", "Index", "caseID",
+  "kinase", "score", "neg_log10_p"
 ))

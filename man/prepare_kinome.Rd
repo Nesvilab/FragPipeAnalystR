@@ -20,7 +20,8 @@ log2 fold change values.}
 Options are:
 \itemize{
   \item \code{"asterisk"}: Mark phosphosites with asterisks (e.g., "s*", "t*", "y*")
-  \item \code{"central"}: Convert to uppercase without markers
+  \item \code{"central"}: Convert to uppercase without markers; the
+    phosphosite is the central residue
 }}
 
 \item{p_col}{Character string specifying the column name containing p-values.
@@ -40,7 +41,11 @@ Kinase Library enrichment analysis tool.
 }
 \details{
 The output file can be uploaded to the PhosphoSitePlus Kinase Library
-enrichment analysis tool at https://kinase-library.phosphosite.org/ea
+enrichment analysis tool at https://kinase-library.phosphosite.org/
+
+The \code{kinase-library} Python package does not accept sequences with
+asterisks. Use \code{format = "central"} for the package, and for the website
+if it does not recognize the sites.
 }
 \examples{
 \dontrun{

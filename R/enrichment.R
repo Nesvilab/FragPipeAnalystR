@@ -1126,7 +1126,8 @@ visualize_PTMSEA <- function(gct_file, col, selected_concepts=NULL, num_concepts
 #'   Options are:
 #'   \itemize{
 #'     \item \code{"asterisk"}: Mark phosphosites with asterisks (e.g., "s*", "t*", "y*")
-#'     \item \code{"central"}: Convert to uppercase without markers
+#'     \item \code{"central"}: Convert to uppercase without markers; the
+#'       phosphosite is the central residue
 #'   }
 #' @param p_col Character string specifying the column name containing p-values.
 #'   Default is \code{NULL} (p-values not included in output).
@@ -1140,7 +1141,11 @@ visualize_PTMSEA <- function(gct_file, col, selected_concepts=NULL, num_concepts
 #'
 #' @details
 #' The output file can be uploaded to the PhosphoSitePlus Kinase Library
-#' enrichment analysis tool at https://kinase-library.phosphosite.org/ea
+#' enrichment analysis tool at https://kinase-library.phosphosite.org/
+#'
+#' The \code{kinase-library} Python package does not accept sequences with
+#' asterisks. Use \code{format = "central"} for the package, and for the website
+#' if it does not recognize the sites.
 #'
 #' @examples
 #' \dontrun{
@@ -1191,28 +1196,105 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
   }
 }
 
+# Internal: result formats of the Kinase Library. Column names are compared in lower case with "_" for
+# anything that is not a letter or digit. "p_log10" columns hold -log10(p) already.
+.kinome_formats <- list(
+  # kinase-library.phosphosite.org before it moved to the kinase-library Python package
+  website = list(score = "dominant_enrichment_value_log2", p_log10 = "dominant_adjusted_p_value_log10_abs",
+                 x_label = "Enrichment Score", y_label = "-log10(adjusted p-value)"),
+  # kinase-library.phosphosite.org, Fisher enrichment. The column is "Log<subscript 2>(Frequency Factor)"; the
+  # subscript is not a letter or digit.
+  fisher = list(score = "log_frequency_factor", p = "adjusted_p_value",
+                x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
+  # kinase-library Python package: differential phosphorylation, up- and downregulated sites combined
+  differential = list(score = "most_sig_log2_freq_factor", p = "most_sig_fisher_adj_pval",
+                      x_label = "Enrichment Score (log2 frequency factor)", y_label = "-log10(adjusted p-value)"),
+  # kinase-library.phosphosite.org, motif enrichment analysis
+  website_mea = list(score = "normalized_enrichment_score", p = "false_discovery_rate",
+                     x_label = "Normalized Enrichment Score (NES)", y_label = "-log10(FDR)"),
+  # kinase-library Python package: motif enrichment analysis
+  mea = list(score = "nes", p = "fdr", x_label = "Normalized Enrichment Score (NES)", y_label = "-log10(FDR)")
+)
+
+# Internal: read a Kinase Library result file (tab- or comma-separated) and detect its format.
+# Returns the kinase, score and neg_log10_p of each kinase, and the axis labels.
+read_kinome_result <- function(file) {
+  data <- fread(file, stringsAsFactors = FALSE, data.table = FALSE, encoding = "UTF-8")
+  cols <- gsub("^_+|_+$", "", gsub("[^a-z0-9]+", "_", tolower(colnames(data))))
+  found <- vapply(.kinome_formats, function(f) all(c(f$score, f$p, f$p_log10) %in% cols), logical(1))
+  # the Python package writes the kinases as row names, which fread() calls V1
+  kinase_col <- match(c("kinase", "gene_name", "v1"), cols)
+  kinase_col <- kinase_col[!is.na(kinase_col)]
+  if (!any(found) || length(kinase_col) == 0) {
+    stop("Not a recognized Kinase Library enrichment result: ", file, "\nColumns found: ",
+         paste(colnames(data), collapse = ", "), call. = FALSE)
+  }
+  format <- names(which(found))[1]
+  f <- .kinome_formats[[format]]
+  score <- as.numeric(data[[match(f$score, cols)]])
+  if (!is.null(f$p_log10)) {
+    neg_log10_p <- as.numeric(data[[match(f$p_log10, cols)]])
+  } else {
+    p <- as.numeric(data[[match(f$p, cols)]])
+    # a p-value of 0 cannot be drawn on a log scale: show it at the smallest p-value above 0
+    if (any(p == 0, na.rm = TRUE)) {
+      p[which(p == 0)] <- min(c(p[which(p > 0)], 1))
+    }
+    neg_log10_p <- -log10(p)
+  }
+  result <- data.frame(kinase = as.character(data[[kinase_col[1]]]), score = score,
+                       neg_log10_p = neg_log10_p, stringsAsFactors = FALSE)
+  # kinases that were not tested have no values
+  result <- result[!is.na(result$score) & !is.na(result$neg_log10_p), ]
+  list(data = result, format = format, x_label = f$x_label, y_label = f$y_label)
+}
+
 #' Visualize kinome enrichment analysis results
 #'
 #' Creates a volcano-style plot of kinase enrichment results from the
-#' PhosphoSitePlus Kinase Library analysis.
+#' PhosphoSitePlus Kinase Library website or the \code{kinase-library} Python
+#' package.
 #'
 #' @param tsv_file Character string specifying the path to the kinase enrichment
-#'   results file (downloaded from PhosphoSitePlus Kinase Library).
+#'   results file (tab- or comma-separated). See Details for the supported
+#'   formats.
 #' @param labels Character vector of kinase names to highlight in red.
-#'   Default is \code{NULL} (highlight based on thresholds).
-#' @param log2fc Numeric value for the log2 enrichment score threshold for
-#'   labeling kinases. Default is 1.
-#' @param pval Numeric value for the adjusted p-value threshold for labeling
-#'   kinases. Default is 0.05.
-#' @param legacy Logical indicating whether to use legacy file format parsing.
-#'   Default is \code{FALSE}.
+#'   Default is \code{NULL} (label kinases based on thresholds). Names must match
+#'   those in the file, for example "ERK2" rather than "MAPK1". The website and
+#'   the Python package name some kinases differently, such as "RSK1" and
+#'   "P90RSK".
+#' @param log2fc Numeric value for the threshold on the absolute enrichment
+#'   score (x-axis) for labeling kinases. Default is \code{NULL}: 1 for results
+#'   from the earlier version of the website and 0 (no threshold) otherwise.
+#' @param pval Numeric value for the adjusted p-value (or FDR) threshold for
+#'   labeling kinases. Default is 0.05.
+#' @param legacy Not needed anymore: the file format is detected automatically.
+#'   Kept so that existing code still runs.
+#' @param n_labels Maximum number of kinases to label in each direction when
+#'   \code{labels} is \code{NULL}, most significant first. Use \code{Inf} to
+#'   label all kinases that pass the thresholds. Default is 10.
 #'
 #' @return A \code{ggplot} object showing a scatter plot where:
 #'   \itemize{
-#'     \item X-axis: Log2 enrichment score
-#'     \item Y-axis: -log10 adjusted p-value
+#'     \item X-axis: Enrichment score
+#'     \item Y-axis: -log10 adjusted p-value or FDR
 #'     \item Labels: Kinase names (either based on thresholds or specified labels)
 #'   }
+#'
+#' @details
+#' The format is detected from the columns of the file:
+#' \itemize{
+#'   \item Fisher enrichment (differential phosphorylation) on the website:
+#'     \code{Log2(Frequency Factor)} and \code{Adjusted p-value}
+#'   \item Motif enrichment analysis (MEA) on the website:
+#'     \code{Normalized Enrichment Score} and \code{False Discovery Rate}
+#'   \item Differential phosphorylation analysis in the Python package:
+#'     \code{most_sig_log2_freq_factor} and
+#'     \code{most_sig_fisher_adj_pval}
+#'   \item MEA in the Python package: \code{NES} and \code{FDR}
+#'   \item Earlier version of the website: \code{dominant_enrichment_value_log2}
+#'     and \code{dominant_adjusted_p_value_log10_abs}
+#' }
 #'
 #' @examples
 #' \dontrun{
@@ -1221,11 +1303,11 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
 #'
 #' # Highlight specific kinases
 #' p <- visualize_kinome("kinase_enrichment_results.tsv",
-#'                       labels = c("AKT1", "MAPK1", "CDK1"))
+#'                       labels = c("AKT1", "ERK2", "CDK1"))
 #'
-#' # Use stricter thresholds
+#' # Use stricter thresholds and fewer labels
 #' p <- visualize_kinome("kinase_enrichment_results.tsv",
-#'                       log2fc = 2, pval = 0.01)
+#'                       log2fc = 2, pval = 0.01, n_labels = 5)
 #' }
 #'
 #' @seealso \code{\link{prepare_kinome}}
@@ -1236,30 +1318,32 @@ prepare_kinome <- function(se, col, outfile, format="asterisk", p_col=NULL) {
 #' @importFrom data.table fread
 #'
 #' @export
-visualize_kinome <- function(tsv_file, labels=NULL, log2fc=1, pval=0.05, legacy=F) {
-  if (legacy) {
-    data <- utils::read.csv(tsv_file, sep = "\t", stringsAsFactors = F)
-  } else {
-    data <- fread(tsv_file, sep="\t", stringsAsFactors = F, data.table = F)
-    colnames(data)[colnames(data) %in% c("Gene Name")] <- "kinase"
+visualize_kinome <- function(tsv_file, labels=NULL, log2fc=NULL, pval=0.05, legacy=F, n_labels=10) {
+  result <- read_kinome_result(tsv_file)
+  data <- result$data
+  if (is.null(log2fc)) {
+    log2fc <- if (result$format == "website") 1 else 0
   }
-  if (is.null(labels)){
-    p <- ggplot(data, aes(x=dominant_enrichment_value_log2, y=dominant_adjusted_p_value_log10_abs, label=kinase)) +
-      geom_point() +
-      geom_text_repel(data=subset(data, abs(dominant_enrichment_value_log2) > log2fc & (dominant_adjusted_p_value_log10_abs) > -log(pval))) +
-      theme_bw() +
-      theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
-            panel.background = element_blank(), axis.line = element_line(colour = "black")) +
-      labs(x="Enrichment Score", y="-log10(adjusted p-value)")
+  p <- ggplot(data, aes(x=score, y=neg_log10_p, label=kinase)) +
+    theme_bw() +
+    theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
+          panel.background = element_blank(), axis.line = element_line(colour = "black")) +
+    labs(x=result$x_label, y=result$y_label)
+  if (is.null(labels)) {
+    passed <- data[abs(data$score) > log2fc & data$neg_log10_p > -log10(pval), ]
+    passed <- passed[order(-passed$neg_log10_p, -abs(passed$score)), ]
+    top <- rbind(utils::head(passed[passed$score > 0, ], n_labels),
+                 utils::head(passed[passed$score < 0, ], n_labels))
+    p <- p + geom_point() + geom_text_repel(data=top, max.overlaps=Inf)
   } else {
-    p <- ggplot(data, aes(x=dominant_enrichment_value_log2, y=dominant_adjusted_p_value_log10_abs, label=kinase)) +
-      geom_point(data=subset(data, !kinase %in% labels), color="black") +
-      geom_point(data=subset(data, kinase %in% labels), color="red") +
-      geom_text_repel(data=subset(data, kinase %in% labels), color="red") +
-      theme_bw() +
-      theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(),
-            panel.background = element_blank(), axis.line = element_line(colour = "black")) +
-      labs(x="Enrichment Score", y="-log10(adjusted p-value)")
+    unknown <- setdiff(labels, data$kinase)
+    if (length(unknown) > 0) {
+      warning("Kinases not found in the results: ", paste(unknown, collapse = ", "), call. = FALSE)
+    }
+    selected <- data[data$kinase %in% labels, ]
+    p <- p + geom_point(data=data[!data$kinase %in% labels, ], color="black") +
+      geom_point(data=selected, color="red") +
+      geom_text_repel(data=selected, color="red", max.overlaps=Inf)
   }
   return(p)
 }
