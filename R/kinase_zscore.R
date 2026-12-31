@@ -1,5 +1,3 @@
-utils::globalVariables(c("mean_log2fc", "neg_log10_fdr", "kinase"))
-
 # Internal: read kinase signatures from a GMT file with sequence windows, such as "KSTGSVDYLALDFQP-p;u" (the
 # "flanking" format of PTMsigDB). Returns a data frame with kinase, sequence and mor (1 for up, -1 for down).
 read_kinase_signatures <- function(library) {
